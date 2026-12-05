@@ -25,7 +25,7 @@ abbrev BinWord := List Bool
 /--
 Binary representation of a natural number `n : ℕ`.
 We reuse `Nat.bits` from `Mathlib`, which produces the canonical list of bits
-(from least to most significant, with no redundant bits).
+(from least to most significant (little-endian), with no redundant bits).
 -/
 def bin (n : ℕ) : BinWord :=
   Nat.bits n
@@ -91,7 +91,60 @@ theorem length_bin_le (n : ℕ) : (bin n).length ≤ Nat.log2 n + 1 := by
   · simp
   · exact (length_bin_pos n hn).le
 
-/-! ## 3. Integration with `Complexitylib` (Incompressibility) -/
+/-! ## 3. Associative function among binary words (solving little-endian effect) -/
+
+-- Converts a binary word to a natural number by appending a `true` sentinel bit at the end of the string to avoid the degenerate zero case in little-endian representation.
+
+def wordToNat (w : BinWord) : ℕ :=
+  decodeBin (w ++ [true])
+
+-- Word preservation theorem: It formally guarantees that, after converting the modified word to a natural number and then converting that number back to binary, we recover exactly the modified word.
+
+theorem bin_wordToNat (w : BinWord) :
+    bin (wordToNat w) = w ++ [true] := by
+  unfold wordToNat
+  induction w with
+  | nil =>
+    decide
+  | cons b bs ih =>
+    change bin (Nat.bit b (decodeBin (bs ++ [true]))) =
+      b :: (bs ++ [true])
+
+    have hk : decodeBin (bs ++ [true]) ≠ 0 := by
+      intro h
+      rw [h] at ih
+      have hlen := congrArg List.length ih
+      simp only [length_bin_zero, List.length_append,
+        List.length_cons, List.length_nil] at hlen
+      omega
+
+    unfold bin at ih ⊢
+    rw [Nat.bits_append_bit _ _ (fun h => (hk h).elim), ih]
+
+-- Positivity theorem: We also need to prove that no number produced by wordToNat is zero.
+theorem wordToNat_ne_zero (w : BinWord) :
+    wordToNat w ≠ 0 := by
+  intro h
+  have hw := bin_wordToNat w
+  rw [h] at hw
+  have hlen := congrArg List.length hw
+  simp only [length_bin_zero, List.length_append,
+    List.length_cons, List.length_nil] at hlen
+  omega
+
+-- Logarithmic Length Theorem: The binary logarithm of the natural number obtained from a binary word is equal to the length of the word.
+theorem log2_wordToNat (w : BinWord) :
+    Nat.log2 (wordToNat w) = w.length := by
+  have h := congrArg List.length (bin_wordToNat w)
+
+  rw [length_bin_pos _ (wordToNat_ne_zero w)] at h
+
+  simp only [List.length_append, List.length_cons,
+    List.length_nil] at h
+
+  omega
+
+/-! ## 4. Integration with `Complexitylib` (Incompressibility) -/
 
 /--
 Existence of Incompressible Binary Words (via `Complexitylib`):
@@ -101,5 +154,6 @@ of length `m` such that `M.ecomplexity w ≥ m`.
 theorem exists_incompressible_word (M : DescriptionMethod BinWord) (m : ℕ) :
     ∃ w : BinWord, w.length = m ∧ (m : ℕ∞) ≤ M.ecomplexity w :=
   M.exists_length_eq_le_ecomplexity m
+
 
 end KolmogorovPrimes
