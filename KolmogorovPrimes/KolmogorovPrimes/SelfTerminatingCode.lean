@@ -5,8 +5,7 @@ import KolmogorovPrimes.Basic
 /-!
 # Self-Terminating Codes (Prefix-Free Encodings)
 
-This module formalizes the hierarchy of self-terminating (prefix-free) encoding schemes
-corresponding to Sections 3 and 5 of the report (Schöning & Pruim, Topic 9):
+This module formalizes the hierarchy of self-terminating (prefix-free) encoding schemes:
 1. `bar`: Elementary bit-doubling code ($\overline{w}$) with length $2|w| + 1$;
 2. `code`: Compact length-prefixed code ($\text{code}(w) = \overline{\text{bin}(|w|)}w$)
    with length $|w| + 2\lfloor\log_2 |w|\rfloor + O(1)$;
@@ -69,6 +68,7 @@ theorem bar_append_inj (w₁ w₂ v₁ v₂ : BinWord)
         rw [hb, hbs]
         exact ⟨rfl, hv⟩
 
+
 /-! ## 2. Compact Length-Prefixed Code (`code`) -/
 
 /--
@@ -77,6 +77,33 @@ Encodes the binary representation of the length `|w|` using `bar`, followed by `
 -/
 def code (w : BinWord) : BinWord :=
   bar (bin w.length) ++ w
+
+/--
+Decodes a self-terminating binary word, returning
+the original word and the unprocessed suffix.
+-/
+def decodeBar : BinWord → Option (BinWord × BinWord)
+  | [] => none
+  | true :: rest => some ([], rest)
+  | [false] => none
+  | false :: b :: rest =>
+    match decodeBar rest with
+    | none => none
+    | some (w, suffix) => some (b :: w, suffix)
+
+/--
+Decoding an encoded word followed by an arbitrary
+suffix recovers both the original word and the suffix.
+-/
+theorem decodeBar_append (w rest : BinWord) :
+    decodeBar (bar w ++ rest) = some (w, rest) := by
+  induction w with
+  | nil => rfl
+  | cons b bs ih =>
+    change decodeBar (false :: b :: (bar bs ++ rest)) =
+      some (b :: bs, rest)
+    simp only [decodeBar, ih]
+
 
 /--
 Exact length of `code w`:
@@ -166,5 +193,6 @@ theorem code2_append_inj (w₁ w₂ v₁ v₂ : BinWord)
     code_append_inj (bin w₁.length) (bin w₂.length) (w₁ ++ v₁) (w₂ ++ v₂) h
   have h_len : w₁.length = w₂.length := bin_injective h_header
   exact List.append_inj h_rest h_len
+
 
 end KolmogorovPrimes

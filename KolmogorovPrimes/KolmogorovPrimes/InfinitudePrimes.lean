@@ -74,6 +74,43 @@ def encodeExponents : List ℕ → BinWord
   | e :: es => bar (bin e) ++ encodeExponents es
 
 /--
+Decodes exactly k self-terminating natural numbers,
+returning the recovered exponents and remaining bits.
+-/
+def decodeExponents : ℕ → BinWord → Option (List ℕ × BinWord)
+  | 0, tape => some ([], tape)
+  | k + 1, tape =>
+    match decodeBar tape with
+    | none => none
+    | some (bits, rest) =>
+      match decodeExponents k rest with
+      | none => none
+      | some (es, suffix) =>
+        some (decodeBin bits :: es, suffix)
+
+/--
+Decoding a sequence of encoded exponents recovers
+the original list and preserves the remaining bits.
+-/
+theorem decodeExponents_encode (es : List ℕ) (rest : BinWord) :
+      decodeExponents es.length (encodeExponents es ++ rest) =
+      some (es, rest) := by
+  induction es with
+  | nil => rfl
+  | cons e es ih =>
+    change
+      decodeExponents (es.length + 1)
+        ((bar (bin e) ++ encodeExponents es) ++ rest) =
+        some (e :: es, rest)
+    rw [List.append_assoc]
+    simp only [
+      decodeExponents,
+      decodeBar_append,
+      decodeBin_bin,
+      ih
+    ]
+
+/--
 Unambiguous Decoding (Injectivity) of `encodeExponents` for fixed $k$:
 If two exponent lists `es₁` and `es₂` of the same length $k$ produce the same binary tape,
 then every exponent is identical (`es₁ = es₂`).
