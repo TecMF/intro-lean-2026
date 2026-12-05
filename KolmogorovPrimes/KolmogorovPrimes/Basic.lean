@@ -53,14 +53,6 @@ theorem decodeBin_bin (n : ℕ) : decodeBin (bin n) = n := by
   | zero => rfl
   | bit b k h ih => rw [Nat.bits_append_bit k b h, decodeBin, ih]
 
-/--
-Injectivity of `bin`:
-Two natural numbers have the same binary representation if and only if they
-are equal. This ensures that `bin` is a lossless encoding.
--/
-theorem bin_injective : Function.Injective bin :=
-  Function.LeftInverse.injective decodeBin_bin
-
 /-! ## 2. Logarithmic Length of `bin` -/
 
 /--

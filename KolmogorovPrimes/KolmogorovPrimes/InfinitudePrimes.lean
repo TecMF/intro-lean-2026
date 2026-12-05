@@ -2,25 +2,15 @@ import KolmogorovPrimes.Basic
 import KolmogorovPrimes.SelfTerminatingCode
 
 /-!
-# Infinitude of Primes via Exponent Tuple Compression
+# Infinitude of primes via exponent tuple compression
 
-This module formalizes Section 1 of the report:
-1. Arithmetic bound on prime factorization exponents: if $p^e \mid n$ with $p \ge 2$ and $n > 0$,
-   then $e \le \lfloor\log_2 n\rfloor$, so `bin e` uses at most $\lfloor\log_2(\lfloor\log_2 n\rfloor)\rfloor + 1$ bits;
-2. Prefix-free encoding of a tuple/list of $k$ exponents `(e₁, ..., eₖ)` by concatenating
-   `bar (bin eᵢ)`, along with a mechanical proof of unique decodability (injectivity);
-3. Upper bound on the total bit length of the encoded exponent tuple:
-   $|\text{encodeExponents}(e_1, \dots, e_k)| \le k \cdot (2 \lfloor\log_2(\lfloor\log_2 n\rfloor)\rfloor + 3)$;
-4. The Kolmogorov Contradiction Theorem for Finite Primes (Exercise 9.1):
-   if `bin n` is incompressible and described by $k$ prime exponents bounded by $\lfloor\log_2 n\rfloor$,
-   then $\lfloor\log_2 n\rfloor + 1 \le k \cdot (2 \lfloor\log_2(\lfloor\log_2 n\rfloor)\rfloor + 3) + c$,
-   which is violated as soon as $\lfloor\log_2 n\rfloor$ grows large relative to $k$.
+Preparatory results for Exercise 9.1: bound prime factorization exponents,
+encode and decode their list, and bound the length of its description.
+The factorization-based description method and final contradiction remain
+to be formalized.
 -/
 
 namespace KolmogorovPrimes
-
-open Cslib
-open Cslib.Kolmogorov
 
 /-! ## 1. Exponent Bound in Prime Factorizations ($e \le \lfloor\log_2 n\rfloor$) -/
 
@@ -63,7 +53,7 @@ theorem length_bar_bin_exponent_le {n e : ℕ} (he : e ≤ Nat.log2 n) :
   -- 4) Combine linear inequalities: `2 * (log₂(log₂ n) + 1) + 1 = 2 * log₂(log₂ n) + 3`.
   omega
 
-/-! ## 2. Prefix-Free Encoding of Exponent Tuples (`encodeExponents`) -/
+/-! ## 2. Encoding and Decoding Exponent Tuples -/
 
 /--
 Encodes a list of $k$ exponents `[e₁, e₂, ..., eₖ]` into a single binary tape by
@@ -110,36 +100,6 @@ theorem decodeExponents_encode (es : List ℕ) (rest : BinWord) :
       ih
     ]
 
-/--
-Unambiguous Decoding (Injectivity) of `encodeExponents` for fixed $k$:
-If two exponent lists `es₁` and `es₂` of the same length $k$ produce the same binary tape,
-then every exponent is identical (`es₁ = es₂`).
--/
-theorem encodeExponents_inj_of_length_eq {es₁ es₂ : List ℕ}
-    (h_len : es₁.length = es₂.length)
-    (h_enc : encodeExponents es₁ = encodeExponents es₂) : es₁ = es₂ := by
-  induction es₁ generalizing es₂ with
-  | nil =>
-    -- If `es₁ = []`, then `es₂.length = 0`, so `es₂ = []`.
-    cases es₂ with
-    | nil => rfl
-    | cons e₂ tail₂ => contradiction
-  | cons e₁ tail₁ ih =>
-    cases es₂ with
-    | nil => contradiction
-    | cons e₂ tail₂ =>
-      -- Both lists are non-empty: `e₁ :: tail₁` and `e₂ :: tail₂`.
-      simp only [List.length_cons, Nat.add_right_cancel_iff] at h_len
-      simp only [encodeExponents] at h_enc
-      -- Apply the prefix-free property `bar_append_inj` to peel off the first exponent!
-      have ⟨h_bin_e, h_rest⟩ :=
-        bar_append_inj (bin e₁) (bin e₂) (encodeExponents tail₁) (encodeExponents tail₂) h_enc
-      -- Since `bin` is injective, `e₁ = e₂`.
-      have he : e₁ = e₂ := bin_injective h_bin_e
-      -- By the induction hypothesis on the remaining exponents, `tail₁ = tail₂`.
-      have htail : tail₁ = tail₂ := ih h_len h_rest
-      rw [he, htail]
-
 /-! ## 3. Length Bound for the Encoded Exponent Tuple -/
 
 /--
@@ -168,49 +128,5 @@ theorem length_encodeExponents_le (n : ℕ) (es : List ℕ)
     -- 3) Distributive arithmetic: `|head| + |tail| ≤ B + tail.length * B = (tail.length + 1) * B`.
     rw [Nat.add_mul, Nat.one_mul]
     omega
-
-/-! ## 4. Kolmogorov Upper Bound and Contradiction for Finite Primes -/
-
-/--
-Kolmogorov Complexity Upper Bound under Finite Prime Factorization:
-If `bin n` is reconstructed from a list `es` of $k$ prime exponents (each $\le \lfloor\log_2 n\rfloor$)
-with machine overhead `c`, then:
-`M.ecomplexity (bin n) ≤ k * (2 * ⌊log₂(⌊log₂ n⌋)⌋ + 3) + c`.
--/
-theorem ecomplexity_le_of_exponent_tuple
-    (M : DescriptionMethod BinWord) (n c : ℕ) (es : List ℕ)
-    (h_bounds : ∀ e ∈ es, e ≤ Nat.log2 n)
-    (h_desc : M.ecomplexity (bin n) ≤ (((encodeExponents es).length + c : ℕ) : ℕ∞)) :
-    M.ecomplexity (bin n) ≤ ((es.length * (2 * Nat.log2 (Nat.log2 n) + 3) + c : ℕ) : ℕ∞) := by
-  have h_len := length_encodeExponents_le n es h_bounds
-  have h_len_c : (encodeExponents es).length + c ≤ es.length * (2 * Nat.log2 (Nat.log2 n) + 3) + c :=
-    Nat.add_le_add_right h_len c
-  exact le_trans h_desc (ENat.natCast_le_natCast.mpr h_len_c)
-
-/--
-Contradiction with Incompressibility:
-No non-zero integer `n` can simultaneously:
-1. Be Kolmogorov-incompressible (`|bin n| ≤ M.ecomplexity (bin n)`),
-2. Be described by $k$ exponents bounded by $\lfloor\log_2 n\rfloor$ with overhead `c`, and
-3. Satisfy the asymptotic growth condition `k * (2 * ⌊log₂(⌊log₂ n⌋)⌋ + 3) + c < ⌊log₂ n⌋ + 1`.
-This completes the Kolmogorov proof that there cannot be only finitely many ($k$) primes.
--/
-theorem false_of_finite_prime_exponents
-    (M : DescriptionMethod BinWord) (n c : ℕ) (es : List ℕ)
-    (hn : n ≠ 0)
-    (h_bounds : ∀ e ∈ es, e ≤ Nat.log2 n)
-    (h_incomp : ((bin n).length : ℕ∞) ≤ M.ecomplexity (bin n))
-    (h_desc : M.ecomplexity (bin n) ≤ (((encodeExponents es).length + c : ℕ) : ℕ∞))
-    (h_large : es.length * (2 * Nat.log2 (Nat.log2 n) + 3) + c < Nat.log2 n + 1) :
-    False := by
-  -- 1) Combine `h_incomp` and the upper bound from `ecomplexity_le_of_exponent_tuple`:
-  have h_upper := ecomplexity_le_of_exponent_tuple M n c es h_bounds h_desc
-  have h_chain_enat := le_trans h_incomp h_upper
-  -- 2) Project from `ℕ∞` to `ℕ` and expand `|bin n| = log₂ n + 1`:
-  have h_chain_nat : (bin n).length ≤ es.length * (2 * Nat.log2 (Nat.log2 n) + 3) + c :=
-    ENat.natCast_le_natCast.mp h_chain_enat
-  rw [length_bin_pos n hn] at h_chain_nat
-  -- 3) `h_chain_nat` states `log₂ n + 1 ≤ k * (...) + c`, directly contradicting `h_large`!
-  omega
 
 end KolmogorovPrimes
