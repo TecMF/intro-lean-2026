@@ -1,6 +1,10 @@
 import KolmogorovPrimes.Basic
 import KolmogorovPrimes.SelfTerminatingCode
 import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Tactic.Ring
 
 /-!
 # Infinitude of primes via exponent tuple compression
@@ -11,6 +15,9 @@ The factorization-based description method and final contradiction remain
 to be formalized.
 -/
 namespace KolmogorovPrimes
+
+open Cslib
+open Cslib.Kolmogorov
 
 /-! ## 1. Exponent Extraction and Reconstruction -/
 
@@ -197,8 +204,6 @@ theorem decodeExponents_encode (es : List ℕ) (rest : BinWord) :
       ih
     ]
 
-/-! ## 4. Length Bound for the Encoded Exponent Tuple -/
-
 /--
 Total bit length of `encodeExponents es`:
 If a list `es` has $k$ exponents (`es.length = k`) and every exponent $e \in es$ satisfies
@@ -225,5 +230,272 @@ theorem length_encodeExponents_le (n : ℕ) (es : List ℕ)
     -- 3) Distributive arithmetic: `|head| + |tail| ≤ B + tail.length * B = (tail.length + 1) * B`.
     rw [Nat.add_mul, Nat.one_mul]
     omega
+
+/-! ## 4. Prime Encoding and Decoding -/
+
+/--
+Encodes a binary word through the prime factorization
+exponents of its associated natural number.
+-/
+def primeEncode (ps : List ℕ) (w : BinWord) : BinWord :=
+  encodeExponents (extractExponents ps (wordToNat w))
+
+/--
+Decodes a binary description based on prime
+factorization exponents.
+
+Malformed descriptions produce the empty word.
+-/
+def decodePrimeWord
+    (ps : List ℕ) (tape : BinWord) : BinWord :=
+  match decodeExponents ps.length tape with
+  | some (es, []) =>
+    let n := reconstructFromExponents ps es
+    (bin n).reverse.tail.reverse
+  | _ => []
+
+/--
+Under the assumption that P contains all primes,
+decoding an encoded word recovers the original word.
+-/
+theorem decodePrimeWord_encode
+    (P : Finset ℕ) (w : BinWord)
+    (h_all : ∀ p : ℕ, Nat.Prime p → p ∈ P) :
+    decodePrimeWord P.toList
+      (primeEncode P.toList w) = w := by
+
+  -- 1. Recover the original exponent list.
+  have hd :
+      decodeExponents P.toList.length
+        (encodeExponents
+          (extractExponents P.toList (wordToNat w))) =
+      some (extractExponents P.toList (wordToNat w), []) := by
+    simpa only [List.append_nil, length_extractExponents]
+      using decodeExponents_encode
+        (extractExponents P.toList (wordToNat w)) []
+
+  -- 2. Recover the original natural number.
+  have hr :=
+    reconstruct_extract_eq_self P (wordToNat w)
+      (wordToNat_ne_zero w) h_all
+
+  -- 3. Expand the encoder and decoder.
+  unfold primeEncode decodePrimeWord
+
+  -- 4. Recover the encoded exponents.
+  rw [hd]
+
+  -- 5. Reduce the pattern matching expression.
+  change
+    (bin (reconstructFromExponents P.toList
+      (extractExponents P.toList (wordToNat w)))).reverse.tail.reverse
+      = w
+
+  -- 6. Recover the original natural number.
+  rw [hr]
+
+  -- 7. Recover the original binary word and its sentinel.
+  rw [bin_wordToNat]
+
+  -- 8. Remove the sentinel bit.
+  simp [List.reverse_append]
+
+/--
+Description method based on a fixed list of primes.
+-/
+def primeDescriptionMethod
+    (ps : List ℕ) : DescriptionMethod BinWord where
+  run tape := Computation.pure (decodePrimeWord ps tape)
+
+/--
+The prime-factorization description produces
+the original binary word.
+-/
+theorem primeDescriptionMethod_produces
+    (P : Finset ℕ) (w : BinWord)
+    (h_all : ∀ p : ℕ, Nat.Prime p → p ∈ P) :
+    (primeDescriptionMethod P.toList).Produces
+      (primeEncode P.toList w) w := by
+
+  change w ∈ Computation.pure
+    (decodePrimeWord P.toList
+      (primeEncode P.toList w))
+
+  rw [decodePrimeWord_encode P w h_all]
+
+  exact (Computation.mem_pure_iff w w).mpr rfl
+
+/--
+Upper bound on the length of a prime-factorization
+description of a binary word.
+-/
+theorem primeEncode_length
+    (ps : List ℕ) (w : BinWord)
+    (h_primes : ∀ p ∈ ps, Nat.Prime p) :
+    (primeEncode ps w).length ≤
+      ps.length * (2 * Nat.log2 w.length + 3) := by
+
+  have hb :=
+    extractExponents_bound ps (wordToNat w)
+      (wordToNat_ne_zero w) h_primes
+
+  have h :=
+    length_encodeExponents_le
+      (wordToNat w)
+      (extractExponents ps (wordToNat w))
+      hb
+
+  rw [length_extractExponents, log2_wordToNat] at h
+  exact h
+
+private theorem compression_pow_step (k : ℕ) :
+    (2 : ℕ) ^ (4 * k + 4) * 16 =
+      2 ^ (4 * (k + 1) + 4) := by
+
+  have h_exp :
+      4 * (k + 1) + 4 = (4 * k + 4) + 4 := by
+    omega
+
+  have h_pow :
+      (2 : ℕ) ^ (4 * (k + 1) + 4) =
+        2 ^ (4 * k + 4) * 2 ^ 4 :=
+    (congrArg (fun e : ℕ => (2 : ℕ) ^ e) h_exp).trans
+      (pow_add (2 : ℕ) (4 * k + 4) 4)
+
+  have h16 : (2 : ℕ) ^ 4 = 16 := by
+    decide
+
+  simpa only [h16] using h_pow.symm
+
+
+/--
+Auxiliary polynomial-exponential growth inequality.
+-/
+private theorem compression_growth_aux (k : ℕ) :
+    (k + 1) * (2 * (4 * k + 4) + 3) ≤
+      2 ^ (4 * k + 4) := by
+
+  induction k with
+  | zero =>
+    decide
+
+  | succ k ih =>
+    have h₁ :
+        k + 1 + 1 ≤ 2 * (k + 1) := by
+      omega
+
+    have h₂ :
+        2 * (4 * (k + 1) + 4) + 3 ≤
+          2 * (2 * (4 * k + 4) + 3) := by
+      omega
+
+    calc
+      (k + 1 + 1) * (2 * (4 * (k + 1) + 4) + 3)
+          ≤ (2 * (k + 1)) *
+              (2 * (2 * (4 * k + 4) + 3)) :=
+            Nat.mul_le_mul h₁ h₂
+
+      _ = ((k + 1) * (2 * (4 * k + 4) + 3)) * 4 := by
+        ring
+
+      _ ≤ ((k + 1) * (2 * (4 * k + 4) + 3)) * 16 :=
+        Nat.mul_le_mul_left _ (by decide : 4 ≤ 16)
+
+      _ ≤ 2 ^ (4 * k + 4) * 16 :=
+        Nat.mul_le_mul_right 16 ih
+
+      _ = 2 ^ (4 * (k + 1) + 4) :=
+        compression_pow_step k
+
+
+/--
+For every finite number of primes, there exists a
+word length exceeding the exponent-description bound.
+-/
+theorem exists_compression_length (k : ℕ) :
+    ∃ L : ℕ, k * (2 * Nat.log2 L + 3) < L := by
+
+  refine ⟨2 ^ (4 * k + 4), ?_⟩
+
+  have h_log :
+      Nat.log2 (2 ^ (4 * k + 4)) = 4 * k + 4 := by
+    rw [Nat.log2_eq_log_two, Nat.log_pow (by decide)]
+
+  rw [h_log]
+
+  calc
+    k * (2 * (4 * k + 4) + 3)
+        < (k + 1) * (2 * (4 * k + 4) + 3) := by
+          rw [Nat.add_mul, Nat.one_mul]
+          omega
+
+    _ ≤ 2 ^ (4 * k + 4) :=
+      compression_growth_aux k
+
+/--
+There exist infinitely many prime numbers.
+
+Proof by the incompressibility method:
+assuming finitely many primes yields a description
+method that compresses an incompressible binary word.
+-/
+theorem infinite_primes_by_incompressibility :
+    Set.Infinite {p : ℕ | Nat.Prime p} := by
+
+  classical
+
+  -- 1. Assume that the set of primes is finite.
+  intro hfinite
+
+  let P : Finset ℕ := hfinite.toFinset
+
+  -- 2. Every prime belongs to P.
+  have h_all : ∀ p : ℕ, Nat.Prime p → p ∈ P := by
+    intro p hp
+    exact hfinite.mem_toFinset.mpr hp
+
+  -- 3. Every element of P is prime.
+  have h_primes : ∀ p ∈ P.toList, Nat.Prime p := by
+    intro p hp
+    exact hfinite.mem_toFinset.mp
+      (Finset.mem_toList.mp hp)
+
+  -- 4. Choose a sufficiently large word length.
+  obtain ⟨L, hL⟩ :=
+    exists_compression_length P.toList.length
+
+  -- 5. Choose an incompressible word of length L.
+  obtain ⟨w, hw, h_incomp⟩ :=
+    exists_incompressible_word
+      (primeDescriptionMethod P.toList) L
+
+  -- 6. Construct a valid description of w.
+  have h_produces :=
+    primeDescriptionMethod_produces P w h_all
+
+  -- 7. Bound the complexity by the description length.
+  have h_complexity :
+      (primeDescriptionMethod P.toList).ecomplexity w ≤
+        ((primeEncode P.toList w).length : ℕ∞) :=
+    DescriptionMethod.ecomplexity_le_length h_produces
+
+  -- 8. Show that the description is shorter than L.
+  have h_bound :=
+    primeEncode_length P.toList w h_primes
+
+  rw [hw] at h_bound
+
+  have h_short :
+      (primeEncode P.toList w).length < L :=
+    lt_of_le_of_lt h_bound hL
+
+  -- 9. Incompressibility implies the opposite.
+  have h_long :
+      L ≤ (primeEncode P.toList w).length :=
+    ENat.natCast_le_natCast.mp
+      (le_trans h_incomp h_complexity)
+
+  -- 10. Contradiction.
+  exact (not_lt_of_ge h_long) h_short
 
 end KolmogorovPrimes
