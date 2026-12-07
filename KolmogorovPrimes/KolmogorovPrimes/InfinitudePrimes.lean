@@ -1,18 +1,97 @@
 import KolmogorovPrimes.Basic
 import KolmogorovPrimes.SelfTerminatingCode
+import Mathlib.Data.Nat.Factorization.Basic
 
 /-!
 # Infinitude of primes via exponent tuple compression
 
-Preparatory results for Exercise 9.1: bound prime factorization exponents,
+Preparatory results: bound prime factorization exponents,
 encode and decode their list, and bound the length of its description.
 The factorization-based description method and final contradiction remain
 to be formalized.
 -/
-
 namespace KolmogorovPrimes
 
-/-! ## 1. Exponent Bound in Prime Factorizations ($e \le \lfloor\log_2 n\rfloor$) -/
+/-! ## 1. Exponent Extraction and Reconstruction -/
+
+/--
+Extracts the exponent of each prime in the given list
+from the prime factorization of n.
+-/
+def extractExponents (ps : List ℕ) (n : ℕ) : List ℕ :=
+  ps.map (fun p => n.factorization p)
+
+/--
+Extracting exponents preserves the length
+of the original prime list.
+-/
+theorem length_extractExponents (ps : List ℕ) (n : ℕ) :
+    (extractExponents ps n).length = ps.length := by
+  simp [extractExponents]
+
+/--
+Reconstructs a natural number from a list of primes
+and their corresponding exponents.
+
+Returns zero if the lists have different lengths.
+-/
+def reconstructFromExponents : List ℕ → List ℕ → ℕ
+  | [], [] => 1
+  | p :: ps, e :: es =>
+    p ^ e * reconstructFromExponents ps es
+  | _, _ => 0
+
+/--
+Reconstruction from extracted exponents is equivalent
+to multiplying the corresponding prime powers.
+-/
+theorem reconstruct_extract_eq_prod
+    (ps : List ℕ) (n : ℕ) :
+    reconstructFromExponents ps (extractExponents ps n) =
+      (ps.map (fun p => p ^ n.factorization p)).prod := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    change
+      p ^ n.factorization p *
+        reconstructFromExponents ps (extractExponents ps n) =
+      p ^ n.factorization p *
+        (ps.map (fun q => q ^ n.factorization q)).prod
+    rw [ih]
+
+/--
+If a finite set contains every prime number, then
+extracting and reconstructing the exponents recovers n.
+-/
+theorem reconstruct_extract_eq_self
+    (P : Finset ℕ) (n : ℕ)
+    (hn : n ≠ 0)
+    (h_all : ∀ p : ℕ, Nat.Prime p → p ∈ P) :
+    reconstructFromExponents P.toList
+      (extractExponents P.toList n) = n := by
+
+  rw [reconstruct_extract_eq_prod]
+  rw [Finset.prod_map_toList]
+
+  have h_subset : n.factorization.support ⊆ P := by
+    intro p hp
+    rw [Nat.support_factorization] at hp
+    exact h_all p (Nat.prime_of_mem_primeFactors hp)
+
+  have h_prod :
+      n.factorization.support.prod
+        (fun p => p ^ n.factorization p) =
+      P.prod (fun p => p ^ n.factorization p) := by
+    apply Finset.prod_subset h_subset
+    intro p hp hnot
+    have hz : n.factorization p = 0 :=
+      Finsupp.notMem_support_iff.mp hnot
+    simp [hz]
+
+  rw [← h_prod]
+  exact Nat.prod_factorization_pow_eq_self hn
+
+/-! ## 2. Exponent Bound in Prime Factorizations ($e \le \lfloor\log_2 n\rfloor$) -/
 
 /--
 Exponent Bound Lemma:
@@ -37,6 +116,24 @@ theorem exponent_le_log2_of_pow_dvd {n p e : ℕ} (hn : n ≠ 0) (hp : 2 ≤ p) 
   exact h_mono
 
 /--
+Every extracted prime exponent is bounded by log₂ n.
+-/
+theorem extractExponents_bound
+    (ps : List ℕ) (n : ℕ)
+    (hn : n ≠ 0)
+    (h_primes : ∀ p ∈ ps, Nat.Prime p) :
+    ∀ e ∈ extractExponents ps n, e ≤ Nat.log2 n := by
+
+  intro e he
+  unfold extractExponents at he
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp he
+  have hprime : Nat.Prime p := h_primes p hp
+  have h_dvd : p ^ n.factorization p ∣ n :=
+    (hprime.pow_dvd_iff_le_factorization hn).mpr (le_refl _)
+  exact exponent_le_log2_of_pow_dvd
+    hn hprime.two_le h_dvd
+
+/--
 Bit-length bound for a single encoded exponent `bar (bin e)`:
 If `e ≤ ⌊log₂ n⌋`, then the self-terminating encoding `bar (bin e)` uses at most
 `2 * ⌊log₂(⌊log₂ n⌋)⌋ + 3` bits.
@@ -53,7 +150,7 @@ theorem length_bar_bin_exponent_le {n e : ℕ} (he : e ≤ Nat.log2 n) :
   -- 4) Combine linear inequalities: `2 * (log₂(log₂ n) + 1) + 1 = 2 * log₂(log₂ n) + 3`.
   omega
 
-/-! ## 2. Encoding and Decoding Exponent Tuples -/
+/-! ## 3. Encoding and Decoding Exponent Tuples -/
 
 /--
 Encodes a list of $k$ exponents `[e₁, e₂, ..., eₖ]` into a single binary tape by
@@ -100,7 +197,7 @@ theorem decodeExponents_encode (es : List ℕ) (rest : BinWord) :
       ih
     ]
 
-/-! ## 3. Length Bound for the Encoded Exponent Tuple -/
+/-! ## 4. Length Bound for the Encoded Exponent Tuple -/
 
 /--
 Total bit length of `encodeExponents es`:
