@@ -14,11 +14,12 @@ Assuming finitely many primes, a positive natural number can be reconstructed fr
 | --- | --- |
 | `Basic.lean` | Binary representation and decoding, bit-sentinel embedding of arbitrary words, length bounds, and the incompressibility theorem from Complexitylib. |
 | `SelfTerminatingCode.lean` | Elementary self-terminating code `bar`, its length, decoder and decoding correctness. |
-| `InfinitudePrimes.lean` | Exponent bounds, exponent list encoding and decoding, and total description length bound. |
+| `InfinitudePrimes.lean` | Prime factorization, exponent encoding and decoding, description method, growth inequality, and the unconditional infinitude theorem. |
+| `DependencyAudit.lean` | Build-time inspection of transitive proof dependencies, a Mathlib control check, and axiom validation. |
 
 ## Current status
 
-The foundational declarations and decoding correctness proofs are present. The extraction and reconstruction of prime factorizations, construction of the description method, growth inequality, and unconditional infinitude theorem remain to be formalized. A successful build of the existing declarations does not by itself establish the final theorem.
+The source contains the unconditional theorem `KolmogorovPrimes.infinite_primes_by_incompressibility` and its supporting lemmas. The dependency audit has been added; successful compilation and the audit results must still be confirmed in the pinned Lean environment.
 
 The older weak prime number theorem and iterated coding work is outside the revised scope and remains available in Git history. The existing report and presentation under `docs/` reflect the earlier scope and will be revised separately.
 
@@ -30,6 +31,19 @@ Install Lean and Lake through [elan](https://github.com/leanprover/elan); the ve
 lake exe cache get
 lake build
 ```
+
+## Dependency audit
+
+The root library imports `DependencyAudit.lean`, so the check runs when Lake elaborates that module. To run it explicitly, from this project directory:
+
+```bash
+lake build KolmogorovPrimes.InfinitudePrimes
+lake env lean KolmogorovPrimes/DependencyAudit.lean
+```
+
+The audit inspects the types and bodies of reachable declarations, including opaque proof bodies, with a visited set. It checks that the Mathlib control theorem reaches `Nat.exists_infinite_primes`, rejects known Mathlib infinitude statements and aliases in the project's proof, confirms the intended factorization and incompressibility dependencies, and checks the axiom allowlist (`propext`, `Classical.choice`, `Quot.sound`). Missing declarations or unexpected axioms fail the check. The file intentionally does not use the `module` header, to retain access to imported private declaration bodies.
+
+This is a reproducible metaprogramming check against identified forbidden dependencies, not a theorem of absolute logical independence. Do not claim a successful audit until the command has actually completed successfully.
 
 ## References
 
