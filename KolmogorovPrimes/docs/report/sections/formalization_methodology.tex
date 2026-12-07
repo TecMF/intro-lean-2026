@@ -1,0 +1,75 @@
+\section{Formalization Methodology}
+\label{sec:methodology}
+
+The formalization translates the proof of Section~\ref{sec:informal-proof} into a collection of independently stated definitions and lemmas, culminating in the proposition that the set of primes is infinite. The strategy is bottom-up: representations are defined before their properties, local correctness results precede composed correctness results, and description-length bounds are proved before the final contradiction. This avoids embedding unproved assumptions about encoding validity or compression into the theorem statement.
+
+\subsection{Environment and reproducibility}
+The implementation uses Lean 4, whose programming language and proof elaborator share a dependent type theory~\cite{moura2021lean}. Mathlib supplies arithmetic, finite sets, factorization, integer logarithms, and reusable lemmas~\cite{mathlib2020}. Complexitylib, in the CSLib Frontier repository, supplies the description-method and extended-complexity definitions and the incompressibility theorem~\cite{complexitylib2026}. Table~\ref{tab:environment} records the pinned environment used for the validated proof. The Lake manifest and toolchain file are distributed with the project~\cite{kolmogorovPrimesSource2026}; the revisions, rather than the moving default branches, identify the dependencies.
+
+\begin{table}[htbp]
+ \caption{Pinned environment for the validated mathematical formalization.}
+ \label{tab:environment}
+ \centering
+ \begin{tabular}{lp{0.62\linewidth}}
+ \toprule
+ Component & Version or revision\\
+ \midrule
+ Lean and Lake & \texttt{v4.36.0-rc2}\\
+ Mathlib & \texttt{69552756cd8a2d2d48763cf7279fd814d6a1224d}\\
+ CSLib Frontier & \texttt{fc70c51eddf647ccd145be50dde5c192c6e8bb12}\\
+ \bottomrule
+ \end{tabular}
+\end{table}
+
+\subsection{Representation and modular decomposition}
+The project uses \texttt{List Bool} rather than a length-indexed vector, because the encoder changes the length of its input and the decoder returns a suffix of arbitrary length. Natural numbers remain in the type \texttt{Nat}; no real-valued logarithm or asymptotic analysis is required. The integer logarithm is a total function, which makes zero exponents and the empty word legitimate inputs. An \texttt{Option} result distinguishes a successful parsing operation from an incomplete code. The outer description method is total, with an explicitly specified default for tapes that fail the parsing condition.
+
+The mathematical modules follow the architecture in Figure~\ref{fig:formalization-architecture}. The proof does not import its audit module. Instead, the root library imports the mathematical modules and then the audit, whose execution examines the already elaborated theorem. Table~\ref{tab:module-obligations} identifies the role of each file and the main interface supplied to later stages.
+
+\begin{table}[htbp]
+ \caption{Responsibilities and mathematical interfaces of the project modules.}
+ \label{tab:module-obligations}
+ \centering
+ \begin{tabular}{p{0.28\linewidth}p{0.63\linewidth}}
+ \toprule
+ Module & Responsibility and key result\\
+ \midrule
+ \texttt{Basic.lean} & Canonical binary decoding, sentinel embedding, integer bit-length bounds, and existence of an incompressible word.\\
+ \texttt{SelfTerminatingCode.lean} & Flag-prefixed code, exact length and recovery of a word with its suffix.\\
+ \texttt{InfinitudePrimes.lean} & Exponent extraction, reconstruction, description method, length bounds, and infinitude theorem.\\
+ \texttt{DependencyAudit.lean} & Transitive dependency traversal, control check, and axiom validation.\\
+ \bottomrule
+ \end{tabular}
+\end{table}
+
+\subsection{Reading the formal proofs}
+In Lean a proposition is a type, and a proof is a term inhabiting that type. A theorem declaration introduces its hypotheses and conclusion; the \texttt{by} syntax opens a tactic proof that constructs a proof term. At a given step the proof state consists of local hypotheses and a target. For example, a universally quantified target is proved by introducing arbitrary arguments, while an existential target is proved by providing a witness and verifying the required property. An implication is proved by assuming its antecedent and constructing its consequent. These operations are not merely textual transformations: the resulting term must have the declared type.
+
+Structural induction on a list separates the empty list from a head followed by a smaller tail. In the latter case the induction hypothesis supplies the property for the tail. Natural-number induction similarly separates zero from the successor case. The binary induction used in the next section decomposes natural numbers according to their least significant bit instead of their successor. Table~\ref{tab:tactics} summarizes the tactics that appear in the implementation. The explanations in Sections~\ref{sec:binary-encoding}--\ref{sec:results} describe the logical goals rather than requiring the reader to infer the argument from tactic names.
+
+\begin{table}[htbp]
+ \caption{Selected proof operations used in the project.}
+ \label{tab:tactics}
+ \centering
+ \begin{tabular}{p{0.24\linewidth}p{0.66\linewidth}}
+ \toprule
+ Operation & Role in a proof\\
+ \midrule
+ \texttt{intro}, \texttt{obtain} & Introduce assumptions or destructure a proven conjunction or existential statement.\\
+ \texttt{rfl}, \texttt{exact} & Close a goal by definitional equality or provide a term of the required type.\\
+ \texttt{unfold}, \texttt{change} & Expose a definition or replace a target by a definitionally equal one.\\
+ \texttt{rw}, \texttt{simp only} & Rewrite using proven equalities or simplify using specified rules.\\
+ \texttt{induction} & Construct proofs by cases and a recursive induction hypothesis.\\
+ \texttt{have}, \texttt{calc} & Introduce a local lemma or compose a sequence of relations.\\
+ \texttt{omega} & Discharge supported linear integer and natural-number arithmetic goals.\\
+ \texttt{ring}, \texttt{decide} & Normalize polynomial identities or discharge a decidable closed proposition by computation.\\
+ \bottomrule
+ \end{tabular}
+\end{table}
+
+\subsection{Correctness criteria and library reuse}
+For each encoding layer, the project proves an explicit round-trip result before deriving bounds on its description length. In particular the suffix-aware property of the elementary decoder is stronger than merely recovering an isolated word, and is needed when decoding successive exponents. The arithmetic layer distinguishes the hypothesis that every prime occurs in the set (needed for reconstruction) from the hypothesis that every member is prime (needed for bounding exponents). Neither is hidden in a definition.
+
+The project reuses the fundamental theorem of arithmetic and elementary arithmetic from Mathlib and the counting-based incompressibility result from Complexitylib. The implementation does not reprove those library results. It formalizes the construction connecting them, including the concrete decoder and the strict growth inequality. The audit in Section~\ref{sec:verification} checks the intended dependency policy, rather than treating the mere import of a library as evidence that every declaration in it has been used. The source revision cited in this section identifies the audited mathematical implementation, independently of subsequent report edits.
+
+The code listings in the following sections reproduce declarations from the project; some explanatory source comments and blank lines are omitted for readability. They are displayed in their original module context and are not intended as standalone Lean files. A successful build of the complete project, not isolated typography in a listing, establishes the validity of the corresponding formal proof.

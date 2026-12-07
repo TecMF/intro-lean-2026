@@ -1,0 +1,166 @@
+\section{Binary Representation and Verified Encoding}
+\label{sec:binary-encoding}
+
+This section describes the first two mathematical modules. The central property is preservation of information: the representation of a word must be recoverable, including its length, before the complexity of a description can be related to that word. The proofs presented below are taken from the source revision identified in Section~\ref{sec:methodology}; the corresponding mathematical definitions were introduced in Section~\ref{sec:background}.
+
+\subsection{Canonical binary representations}
+The type alias \texttt{BinWord} and the functions \texttt{bin} and \texttt{decodeBin} were introduced in Listing~\ref{lst:bg-binword} and Listing~\ref{lst:bg-binary-definitions}. Their different domains are significant. The first function accepts a natural number and produces its canonical binary representation. The second accepts an arbitrary list of Boolean values and evaluates it in little-endian order. The recurrence is $V(b::u)=b+2V(u)$, with $V(\varepsilon)=0$.
+
+The required round-trip theorem has the direction \texttt{decodeBin (bin n) = n}, as shown in Listing~\ref{lst:decode-bin-bin}. Its converse on arbitrary words is false: evaluating $[1,0]$ produces one, whose canonical representation is $[1]$.
+
+\begin{lstlisting}[style=leanreport,caption={Correctness of canonical binary decoding.},label={lst:decode-bin-bin}]
+theorem decodeBin_bin (n : ℕ) : decodeBin (bin n) = n := by
+  unfold bin
+  induction n using Nat.binaryRec' with
+  | zero => rfl
+  | bit b k h ih => rw [Nat.bits_append_bit k b h, decodeBin, ih]
+\end{lstlisting}
+
+The tactic \texttt{unfold bin} exposes \texttt{Nat.bits}. The proof then uses \texttt{Nat.binaryRec'} instead of ordinary successor induction. The zero branch reduces definitionally to $0=0$, and \texttt{rfl} constructs the corresponding equality proof. In the bit branch, $n=\operatorname{bit}(b,k)$, where the library represents this number by $2k+b$. The induction hypothesis \texttt{ih} states that decoding the canonical representation of $k$ recovers $k$. The additional hypothesis \texttt{h} ensures that if $k=0$, then $b$ is true, excluding the noncanonical representation of zero as a single zero bit. The lemma \texttt{Nat.bits\_append\_bit} rewrites the canonical representation as the head bit followed by the representation of $k$. Unfolding the corresponding equation of \texttt{decodeBin} and applying \texttt{ih} reduce the two sides to the same number. Thus the proof establishes the identity for every natural number, including zero.
+
+\subsection{Bit length and integer logarithms}
+For positive $n$, Section~\ref{sec:background-logarithm} established $|\operatorname{bin}(n)|=\ell(n)+1$. For zero, the canonical list is empty; the library convention $\ell(0)=0$ therefore requires a separate case for the equality. Listing~\ref{lst:bin-length} establishes both the exact positive-number result and the uniform estimate.
+
+\begin{lstlisting}[style=leanreport,caption={Exact and uniform bit-length bounds.},label={lst:bin-length}]
+@[simp]
+theorem length_bin_zero : (bin 0).length = 0 :=
+  rfl
+
+theorem length_bin_pos (n : ℕ) (hn : n ≠ 0) :
+    (bin n).length = Nat.log2 n + 1 := by
+  rw [bin, Nat.size_eq_bits_len]
+  exact le_antisymm (Nat.size_le.mpr Nat.lt_log2_self)
+    (Nat.lt_size.mpr (Nat.log2_self_le hn))
+
+theorem length_bin_le (n : ℕ) : (bin n).length ≤ Nat.log2 n + 1 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · exact (length_bin_pos n hn).le
+\end{lstlisting}
+
+The proof of \texttt{length\_bin\_pos} first rewrites the length as \texttt{Nat.size n}. To obtain equality it applies \texttt{le\_antisymm}, which requires both inequalities. The lemma \texttt{Nat.size\_le} converts the upper-bound goal to an upper power-of-two bound; \texttt{Nat.lt\_log2\_self} supplies the strict inequality $n<2^{\ell(n)+1}$. Conversely, \texttt{Nat.lt\_size} and \texttt{Nat.log2\_self\_le hn} express $2^{\ell(n)}\le n$ as the lower size bound $\ell(n)<\operatorname{size}(n)$, equivalently $\ell(n)+1\le\operatorname{size}(n)$. These two bounds force equality. The final lemma uses \texttt{eq\_or\_ne n 0} to split zero from nonzero; in the latter case the exact equality implies the desired inequality through its \texttt{.le} projection.
+
+\subsection{Preserving arbitrary words with a sentinel}
+The canonical encoder cannot distinguish arbitrary words whose only difference is a redundant high-order zero. The function \texttt{wordToNat} addresses this problem by adding a final true bit before evaluation. This bit is at the most significant position because of the little-endian convention.
+
+\begin{lstlisting}[style=leanreport,caption={Sentinel embedding and preservation of the original bits.},label={lst:sentinel-roundtrip}]
+def wordToNat (w : BinWord) : ℕ :=
+  decodeBin (w ++ [true])
+
+theorem bin_wordToNat (w : BinWord) :
+    bin (wordToNat w) = w ++ [true] := by
+  unfold wordToNat
+  induction w with
+  | nil =>
+    decide
+  | cons b bs ih =>
+    change bin (Nat.bit b (decodeBin (bs ++ [true]))) =
+      b :: (bs ++ [true])
+    have hk : decodeBin (bs ++ [true]) ≠ 0 := by
+      intro h
+      rw [h] at ih
+      have hlen := congrArg List.length ih
+      simp only [length_bin_zero, List.length_append,
+        List.length_cons, List.length_nil] at hlen
+      omega
+    unfold bin at ih ⊢
+    rw [Nat.bits_append_bit _ _ (fun h => (hk h).elim), ih]
+\end{lstlisting}
+
+The statement of \texttt{bin\_wordToNat} is stronger than the assertion that the resulting number is positive: it identifies every bit of its canonical representation. The proof begins by unfolding the embedding and performing structural induction on $w$.
+
+In the empty-list case the expression is the canonical encoding of one, namely $[1]$; \texttt{decide} proves the resulting closed equality. In the nonempty case, with head $b$ and tail $bs$, the induction hypothesis and the target after \texttt{change} have the respective mathematical forms
+\[
+ \operatorname{bin}(V(bs\mathbin{\|}[1]))=bs\mathbin{\|}[1],
+\]
+\[
+ \operatorname{bin}(\operatorname{bit}(b,V(bs\mathbin{\|}[1])))
+    =b::(bs\mathbin{\|}[1]).
+\]
+The target is now ready for the same canonical bit-prepending lemma as before, except that the lemma requires a condition on the tail number. To prove that condition, the local lemma \texttt{hk} assumes $V(bs\mathbin{\|}[1])=0$. Rewriting the induction hypothesis with this assumption would equate $\operatorname{bin}(0)$ with $bs\mathbin{\|}[1]$. Applying \texttt{congrArg List.length} yields $0=|bs|+1$, which is impossible. The \texttt{simp only} invocation exposes exactly the length identities needed, and \texttt{omega} discharges the arithmetic contradiction.
+
+The expression \texttt{fun h => (hk h).elim} converts a hypothetical equality of the tail value with zero into the condition required by \texttt{Nat.bits\_append\_bit}: from the contradiction, the required proposition follows. Finally the induction hypothesis identifies the tail representation and concludes the step. This proof does not rely on an unproved assumption that arbitrary Boolean lists are canonical.
+
+The following consequences establish the arithmetic side of the representation. The first guarantees that factorization can be applied; the second gives the exact bound needed for the exponent estimates.
+
+\begin{lstlisting}[style=leanreport,caption={Positivity and logarithmic length of the embedded number.},label={lst:sentinel-log}]
+theorem wordToNat_ne_zero (w : BinWord) :
+    wordToNat w ≠ 0 := by
+  intro h
+  have hw := bin_wordToNat w
+  rw [h] at hw
+  have hlen := congrArg List.length hw
+  simp only [length_bin_zero, List.length_append,
+    List.length_cons, List.length_nil] at hlen
+  omega
+
+theorem log2_wordToNat (w : BinWord) :
+    Nat.log2 (wordToNat w) = w.length := by
+  have h := congrArg List.length (bin_wordToNat w)
+  rw [length_bin_pos _ (wordToNat_ne_zero w)] at h
+  simp only [List.length_append, List.length_cons,
+    List.length_nil] at h
+  omega
+\end{lstlisting}
+
+For the positivity proof, assuming \texttt{wordToNat w = 0} and rewriting the preceding round-trip identity again forces $0=|w|+1$. For the logarithmic identity, applying the length function to both sides of \texttt{bin\_wordToNat} yields
+\[
+ |\operatorname{bin}(N(w))|=|w|+1.
+\]
+The positivity theorem permits the use of \texttt{length\_bin\_pos}, replacing the left-hand side by $\ell(N(w))+1$. Simplification expands the length of the appended sentinel. Cancellation of one on both sides is a natural-number arithmetic goal solved by \texttt{omega}. Consequently $\ell(N(w))=|w|$, with no rounding error or real logarithm involved.
+
+\subsection{Self-terminating encoding}
+The next module provides a way to parse consecutive exponent representations without external separators. Listing~\ref{lst:bar-def} defines the elementary code by structural recursion. Each input bit contributes a continuation flag followed by the data bit; the empty tail contributes a final stop flag.
+
+\begin{lstlisting}[style=leanreport,caption={Elementary self-terminating encoder and its length.},label={lst:bar-def}]
+def bar (s : BinWord) : BinWord :=
+  match s with
+  | [] => [true]
+  | b :: bs => false :: b :: bar bs
+
+theorem length_bar (w: BinWord) : (bar w).length = 2 * w.length + 1 := by
+  induction w with
+  | nil => rfl
+  | cons b bs ih =>
+    simp [bar]
+    simp [ih]
+    simp [Nat.mul_add]
+\end{lstlisting}
+
+The length theorem is proved by induction. For the empty word, \texttt{bar []} is the one-element list \texttt{[true]}, and both sides are one. For the nonempty word $b::bs$, expansion of \texttt{bar} adds two bits to the encoding of the tail. Rewriting with the induction hypothesis gives $2+(2|bs|+1)$, which equals $2(|bs|+1)+1$. Simplification using distributivity completes the proof. The exact length result includes the zero-length input, so the representation of the exponent zero has cost one.
+
+\input{figures/self_terminating_code}
+
+\subsection{A decoder that preserves the suffix}
+The type \texttt{Option (BinWord} $\times$ \texttt{BinWord)} expresses the fact that decoding may fail. A successful value contains both the decoded word and the unprocessed suffix. Unlike a function that discards the suffix, it permits successive calls on a concatenated tape.
+
+\begin{lstlisting}[style=leanreport,caption={Suffix-preserving decoder for one self-terminating word.},label={lst:bar-decode}]
+def decodeBar : BinWord → Option (BinWord × BinWord)
+  | [] => none
+  | true :: rest => some ([], rest)
+  | [false] => none
+  | false :: b :: rest =>
+    match decodeBar rest with
+    | none => none
+    | some (w, suffix) => some (b :: w, suffix)
+\end{lstlisting}
+
+The four pattern-matching cases have the following interpretations. An empty tape cannot contain the required stop flag; a tape beginning in a control-position true bit terminates the current word immediately; a single false bit is incomplete because no data bit follows; and a false bit followed by a data bit requires recursively parsing the remaining tape. In the last case the head data bit is prepended only when recursion succeeds. A true data bit is never confused with a stop flag because its position is determined by the preceding continuation flag.
+
+\begin{lstlisting}[style=leanreport,caption={Round-trip identity with an arbitrary remaining suffix.},label={lst:bar-correct}]
+theorem decodeBar_append (w rest : BinWord) :
+    decodeBar (bar w ++ rest) = some (w, rest) := by
+  induction w with
+  | nil => rfl
+  | cons b bs ih =>
+    change decodeBar (false :: b :: (bar bs ++ rest)) =
+      some (b :: bs, rest)
+    simp only [decodeBar, ih]
+\end{lstlisting}
+
+The correctness theorem quantifies over arbitrary $w$ and \texttt{rest}. The base case reduces to decoding \texttt{true :: rest}, which returns \texttt{some ([], rest)}. In the inductive case \texttt{change} makes the two leading bits and the suffix explicit. Unfolding the recursive decoder equation creates a match on \texttt{decodeBar (bar bs ++ rest)}. The induction hypothesis rewrites that expression to \texttt{some (bs, rest)}, so the successful match returns \texttt{some (b :: bs, rest)}. The final \texttt{simp only} performs these transformations and closes the equality.
+
+Because the same suffix is returned, the result implies more than injectivity of the isolated code. If two concatenated encoded words have equal tapes, applying the decoder recovers equal pairs of decoded words and suffixes. This property is the basis of the inductive proof for exponent lists in Section~\ref{sec:prime-description}.
+
+\subsection{Connection to incompressibility}
+The final declaration of \texttt{Basic.lean}, already presented in Listing~\ref{lst:bg-incompressible}, specializes the general library theorem to Boolean lists. It asserts the existence of a word of the specified length together with a lower bound in the extended naturals. Its proof consists of a direct application of \texttt{M.exists\_length\_eq\_le\_ecomplexity}; no witness is assumed externally. In the final theorem, \texttt{M} will be instantiated with the decoder constructed from the hypothetical finite list of primes. The representation and decoding properties established in this section will ensure that the resulting description is a valid program for that same method.

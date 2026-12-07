@@ -1,0 +1,17 @@
+\begin{figure}[htbp]
+\centering
+\setlength{\fboxsep}{5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{c@{\qquad}c}
+\colorbox{blue!12}{\shortstack{Polynomial\\$A(k)=(k+1)(8k+11)$}}&
+\colorbox{green!14}{\shortstack{Exponential\\$B(k)=2^{4k+4}$}}\\[4pt]
+$\downarrow\ \times\text{ at most }4$&
+$\downarrow\ \times 16$\\[4pt]
+\fbox{$A(k+1)\le4A(k)$}&\fbox{$B(k+1)=16B(k)$}\\[7pt]
+\multicolumn{2}{c}{$A(k+1)\le4A(k)\le16A(k)\le16B(k)=B(k+1)$}
+\end{tabular}%
+}
+\caption{Comparison used in the growth induction. Starting from $A(0)\le B(0)$, the polynomial bound grows by a factor of at most four, whereas the exponential witness grows by sixteen. The actual proof is a chain of exact natural-number inequalities.}
+\Description{Two columns show the polynomial factor growth and exponential factor growth, with an inequality chain connecting their successor values.}
+\label{fig:growth-induction}
+\end{figure}
