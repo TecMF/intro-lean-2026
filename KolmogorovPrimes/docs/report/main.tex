@@ -1,16 +1,16 @@
-\documentclass[acmsmall,natbib=false,nonacm]{acmart}
+\documentclass[acmsmall,natbib=false,nonacm]{config/acmart}
 
 \usepackage[alf]{abntex2cite}
 \AfterTheBibliography{\setlength{\itemsep}{0.5\baselineskip}}
 \usepackage{enumitem}
 \usepackage{amsmath}
 \setlist{itemsep=0.5em}
-\input{lean_listings}
+\input{config/lean_listings}
 
 \begin{document}
 
-\input{intro}
-\input{theoretical_foundations}
+\input{sections/intro}
+\input{sections/theoretical_foundations}
 
 % Draft sections: replace each placeholder with its completed section.
 % Labels are kept to resolve references in the completed sections.
@@ -35,6 +35,6 @@
 \section{Conclusion and Future Work}\label{sec:conclusion}
 \emph{Section under preparation.}
 
-\bibliography{refs}
+\bibliography{references/refs}
 
 \end{document}
