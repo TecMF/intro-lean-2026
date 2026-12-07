@@ -2,26 +2,34 @@ import KolmogorovPrimes.InfinitudePrimes
 import Lean
 
 /-!
-# Dependency audit
+# Transitive Dependency Audit
 
-This file is deliberately a non-`module` Lean file: the audit needs the
-private bodies of imported declarations, not only their public signatures.
-It checks the transitive dependencies of the actual elaborated proof.
+This metaprogram inspects the elaborated proof of
+`KolmogorovPrimes.infinite_primes_by_incompressibility`. It traverses reachable
+declaration types, available bodies, and inductive/recursor dependencies,
+rejects the listed Mathlib infinitude-of-primes results, and checks that the
+intended factorization and incompressibility results occur in the closure.
+It also checks the axiom allowlist, including a separate check using Lean's
+own axiom collector.
 
-This is a metaprogramming check, not a theorem of logical independence.
-It rejects known Mathlib infinitude-of-primes results and unexpected axioms.
-The control check must detect the existing Euclidean proof in Mathlib.
+The file deliberately omits the `module` header so that the audit can access
+imported proof bodies rather than only their public signatures. A control
+check must detect the existing Euclidean proof in Mathlib. This is a
+reproducible check against identified dependencies, not a theorem of logical
+independence or a test of every mathematically equivalent proposition.
+Run `lake env lean KolmogorovPrimes/DependencyAudit.lean` after building the
+mathematical modules to repeat the audit.
 -/
 
 open Lean
 
 namespace KolmogorovPrimes.DependencyAudit
 
-/-- Axioms permitted by this project's audit policy. -/
+/-- Standard classical axioms permitted by the audit; other axioms, including `sorryAx`, are rejected. -/
 private def allowedAxioms : List Name :=
   [`propext, `Classical.choice, `Quot.sound]
 
-/-- Known Mathlib statements of infinitude of the primes and their aliases. -/
+/-- Identified Mathlib infinitude-of-primes declarations and aliases to reject in the target's dependency closure. -/
 private def forbidden : List Name :=
   [`Nat.exists_infinite_primes,
    `Nat.not_bddAbove_setOfPred_prime,
@@ -30,7 +38,11 @@ private def forbidden : List Name :=
    `Nat.not_bddAbove_setOf_prime,
    `Nat.infinite_setOf_prime]
 
-/-- Constants referenced by a declaration's type and implementation. -/
+/--
+Collects the constants referenced in a declaration's type and available
+body (including opaque bodies). For inductive types and recursors, also
+includes the associated constructors, inductive names and recursor rules.
+-/
 private def directDependencies (info : ConstantInfo) : List Name :=
   let typeDeps := info.type.getUsedConstants.toList
   let valueDeps :=
@@ -47,9 +59,11 @@ private def directDependencies (info : ConstantInfo) : List Name :=
   typeDeps ++ valueDeps ++ extraDeps
 
 /--
-Traverse the dependency graph. The visited set prevents repeated work
-and cycles between inductive types, constructors and recursors.
-Missing declarations and unexpected axioms are errors, not silent skips.
+Traverses the reachable declaration graph from the pending list `todo`.
+The visited set `seen` prevents repeated visits and handles cycles between
+inductive types, constructors and recursors. Missing declarations and
+axioms outside the allowlist cause an error rather than being silently
+skipped. On success, returns the set of visited names.
 -/
 private partial def collectDependencies
     (env : Lean.Kernel.Environment)
@@ -73,7 +87,7 @@ private partial def collectDependencies
 -- Informational report produced by Lean itself.
 #print axioms KolmogorovPrimes.infinite_primes_by_incompressibility
 
--- The commands below fail compilation when an audit condition is violated.
+-- Execute the audit at elaboration time; a failed condition is a build error.
 set_option maxHeartbeats 0 in
 run_cmd do
   let env ← getEnv
@@ -99,7 +113,7 @@ run_cmd do
     if deps.contains name then
       throwError "Forbidden dependency in {target}: {name}"
 
-  -- Positive checks: these intended ingredients must really be used.
+  -- Positive checks: the intended mathematical ingredients must occur in the closure.
   let required : List Name :=
     [`Nat.prod_factorization_pow_eq_self,
      `Cslib.Kolmogorov.DescriptionMethod.exists_length_eq_le_ecomplexity,

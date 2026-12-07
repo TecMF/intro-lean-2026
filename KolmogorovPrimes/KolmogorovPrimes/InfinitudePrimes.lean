@@ -7,12 +7,23 @@ import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Tactic.Ring
 
 /-!
-# Infinitude of primes via exponent tuple compression
+# Infinitude of Primes via the Incompressibility Method
 
-Preparatory results: bound prime factorization exponents,
-encode and decode their list, and bound the length of its description.
-The factorization-based description method and final contradiction remain
-to be formalized.
+Formalizes the exponent-compression argument of Exercise 9.1 in Schöning
+and Pruim's *Gems of Theoretical Computer Science*. Assuming finitely many
+primes, a fixed enumeration of them allows every positive natural number
+to be reconstructed from its prime factorization exponents.
+
+The module proves arithmetic reconstruction, bounds the exponents, encodes
+and decodes exponent lists, and builds a description method for binary words.
+For a fixed list of `k` primes and a word of length `L`, the encoded length
+is at most `k * (2 * Nat.log2 L + 3)`. An explicit sufficiently large length
+`L = 2 ^ (4 * k + 4)` makes this bound strictly smaller than `L`.
+The existence of a word incompressible relative to the same description
+method yields a contradiction. The final theorem
+`infinite_primes_by_incompressibility` states the infinitude of primes
+without additional hypotheses. `DependencyAudit.lean` separately checks its
+transitive dependencies and axioms.
 -/
 namespace KolmogorovPrimes
 
@@ -22,25 +33,27 @@ open Cslib.Kolmogorov
 /-! ## 1. Exponent Extraction and Reconstruction -/
 
 /--
-Extracts the exponent of each prime in the given list
-from the prime factorization of n.
+Extracts the exponents `n.factorization p` for the entries `p` of `ps`,
+preserving their order and including zero exponents. When `ps` enumerates
+all primes without repetitions, these exponents determine every positive
+natural number. The definition itself accepts any list of naturals.
 -/
 def extractExponents (ps : List ℕ) (n : ℕ) : List ℕ :=
   ps.map (fun p => n.factorization p)
 
 /--
-Extracting exponents preserves the length
-of the original prime list.
+Extracting exponents with `List.map` preserves the length of the input
+list, providing one exponent for each entry.
 -/
 theorem length_extractExponents (ps : List ℕ) (n : ℕ) :
     (extractExponents ps n).length = ps.length := by
   simp [extractExponents]
 
 /--
-Reconstructs a natural number from a list of primes
-and their corresponding exponents.
-
-Returns zero if the lists have different lengths.
+Computes the product of corresponding powers of entries and exponents.
+The empty product is 1. If the lists have different lengths, the function
+returns 0. The definition does not check primality or distinctness; the
+arithmetic correctness theorem supplies the relevant hypotheses.
 -/
 def reconstructFromExponents : List ℕ → List ℕ → ℕ
   | [], [] => 1
@@ -49,8 +62,9 @@ def reconstructFromExponents : List ℕ → List ℕ → ℕ
   | _, _ => 0
 
 /--
-Reconstruction from extracted exponents is equivalent
-to multiplying the corresponding prime powers.
+Reconstruction from extracted exponents equals the product of the powers
+obtained by mapping over the original list. The proof is by structural
+induction and holds for arbitrary lists of natural numbers.
 -/
 theorem reconstruct_extract_eq_prod
     (ps : List ℕ) (n : ℕ) :
@@ -67,8 +81,12 @@ theorem reconstruct_extract_eq_prod
     rw [ih]
 
 /--
-If a finite set contains every prime number, then
-extracting and reconstructing the exponents recovers n.
+If the finite set `P` contains every prime, then extracting and reconstructing
+the exponents of a nonzero natural number `n` recovers `n`. The list
+`P.toList` enumerates the set without repetitions; no sorted order is needed.
+The support of `n.factorization` lies in `P`, and additional entries have
+exponent zero, so extending the product to `P` preserves its value. The
+conclusion follows from Mathlib's prime-factorization product identity.
 -/
 theorem reconstruct_extract_eq_self
     (P : Finset ℕ) (n : ℕ)
@@ -101,10 +119,9 @@ theorem reconstruct_extract_eq_self
 /-! ## 2. Exponent Bound in Prime Factorizations ($e \le \lfloor\log_2 n\rfloor$) -/
 
 /--
-Exponent Bound Lemma:
-If a prime (or any integer `p ≥ 2`) raised to the power `e` divides a non-zero integer `n`,
-then the exponent satisfies `e ≤ ⌊log₂ n⌋`.
-Proof idea: `2^e ≤ p^e ≤ n`, and taking `⌊log₂ ·⌋` on both sides yields `e ≤ ⌊log₂ n⌋`.
+If `p ^ e` divides a positive natural number `n` and `2 ≤ p`, then
+`e ≤ Nat.log2 n`. Primality is not needed for this lemma. The inequalities
+`2^e ≤ p^e ≤ n` and monotonicity of the integer logarithm give the bound.
 -/
 theorem exponent_le_log2_of_pow_dvd {n p e : ℕ} (hn : n ≠ 0) (hp : 2 ≤ p) (h_dvd : p ^ e ∣ n) :
     e ≤ Nat.log2 n := by
@@ -123,7 +140,10 @@ theorem exponent_le_log2_of_pow_dvd {n p e : ℕ} (hn : n ≠ 0) (hp : 2 ≤ p) 
   exact h_mono
 
 /--
-Every extracted prime exponent is bounded by log₂ n.
+For nonzero `n` and a list consisting of primes, every extracted exponent
+is at most `Nat.log2 n`. Mathlib's divisibility characterization of prime
+factorization exponents supplies the hypotheses of
+`exponent_le_log2_of_pow_dvd`.
 -/
 theorem extractExponents_bound
     (ps : List ℕ) (n : ℕ)
@@ -168,8 +188,10 @@ def encodeExponents : List ℕ → BinWord
   | e :: es => bar (bin e) ++ encodeExponents es
 
 /--
-Decodes exactly k self-terminating natural numbers,
-returning the recovered exponents and remaining bits.
+Decodes exactly `k` self-terminating binary representations as natural
+numbers and preserves the unconsumed suffix. Returns `none` if any of the
+requested codes cannot be parsed. For `k = 0`, the entire input is preserved.
+The decoder need not reject noncanonical representations of naturals.
 -/
 def decodeExponents : ℕ → BinWord → Option (List ℕ × BinWord)
   | 0, tape => some ([], tape)
@@ -183,8 +205,10 @@ def decodeExponents : ℕ → BinWord → Option (List ℕ × BinWord)
         some (decodeBin bits :: es, suffix)
 
 /--
-Decoding a sequence of encoded exponents recovers
-the original list and preserves the remaining bits.
+Decoding the concatenation of an encoded exponent list with any suffix
+recovers the original list and that suffix. Induction on the exponent list
+uses `decodeBar_append` to recover the first binary representation and
+`decodeBin_bin` to recover its natural-number value.
 -/
 theorem decodeExponents_encode (es : List ℕ) (rest : BinWord) :
       decodeExponents es.length (encodeExponents es ++ rest) =
@@ -234,17 +258,21 @@ theorem length_encodeExponents_le (n : ℕ) (es : List ℕ)
 /-! ## 4. Prime Encoding and Decoding -/
 
 /--
-Encodes a binary word through the prime factorization
-exponents of its associated natural number.
+Encodes a word by applying the sentinel embedding, extracting factorization
+exponents in the fixed order of `ps`, and concatenating their self-terminating
+codes. The list of primes is a parameter of the encoding and decoding method,
+not part of the transmitted description.
 -/
 def primeEncode (ps : List ℕ) (w : BinWord) : BinWord :=
   encodeExponents (extractExponents ps (wordToNat w))
 
 /--
-Decodes a binary description based on prime
-factorization exponents.
-
-Malformed descriptions produce the empty word.
+Decodes the number of exponents specified by `ps.length`, requiring that no
+bits remain. Reconstructs the corresponding natural number, takes its canonical
+binary representation, and removes its last bit (the sentinel for words
+produced by `primeEncode` under the reconstruction hypothesis).
+If exponent parsing fails or leaves a nonempty suffix, returns `[]`.
+This is a total decoder, not a validator of all possible noncanonical inputs.
 -/
 def decodePrimeWord
     (ps : List ℕ) (tape : BinWord) : BinWord :=
@@ -255,8 +283,10 @@ def decodePrimeWord
   | _ => []
 
 /--
-Under the assumption that P contains all primes,
-decoding an encoded word recovers the original word.
+Under the hypothesis that `P` contains every prime, decoding a word's
+prime-factorization description using the same enumeration `P.toList`
+recovers the word exactly. The proof composes exponent-list decoding,
+arithmetic reconstruction, and removal of the sentinel.
 -/
 theorem decodePrimeWord_encode
     (P : Finset ℕ) (w : BinWord)
@@ -301,15 +331,20 @@ theorem decodePrimeWord_encode
   simp [List.reverse_append]
 
 /--
-Description method based on a fixed list of primes.
+A description method that interprets binary descriptions using a fixed list
+of primes. `Computation.pure` embeds the total decoder's result into the
+library's computation type. The method is fixed independently of the word
+chosen to be incompressible; no universal machine or simulation overhead
+is required. This construction makes no claim about time complexity.
 -/
 def primeDescriptionMethod
     (ps : List ℕ) : DescriptionMethod BinWord where
   run tape := Computation.pure (decodePrimeWord ps tape)
 
 /--
-The prime-factorization description produces
-the original binary word.
+Under the hypothesis that `P` contains every prime, `primeEncode P.toList w`
+is a valid description of `w` for `primeDescriptionMethod P.toList`.
+The round-trip identity supplies the output required by `Produces`.
 -/
 theorem primeDescriptionMethod_produces
     (P : Finset ℕ) (w : BinWord)
@@ -326,8 +361,10 @@ theorem primeDescriptionMethod_produces
   exact (Computation.mem_pure_iff w w).mpr rfl
 
 /--
-Upper bound on the length of a prime-factorization
-description of a binary word.
+For a list of primes, a word of length `L` has an exponent description of
+length at most `ps.length * (2 * Nat.log2 L + 3)`. This combines the
+exponent bound, the total encoding-length bound, and the sentinel identity
+`log2_wordToNat`. The bound includes zero exponents and the empty word.
 -/
 theorem primeEncode_length
     (ps : List ℕ) (w : BinWord)
@@ -348,6 +385,13 @@ theorem primeEncode_length
   rw [length_extractExponents, log2_wordToNat] at h
   exact h
 
+/-! ## 5. Existence of a Sufficiently Large Word Length -/
+
+/--
+Advancing `k` by one multiplies `2 ^ (4 * k + 4)` by 16.
+The equality follows from exponent addition and the identity `2 ^ 4 = 16`;
+it supplies the exponential step of the growth induction.
+-/
 private theorem compression_pow_step (k : ℕ) :
     (2 : ℕ) ^ (4 * k + 4) * 16 =
       2 ^ (4 * (k + 1) + 4) := by
@@ -369,7 +413,10 @@ private theorem compression_pow_step (k : ℕ) :
 
 
 /--
-Auxiliary polynomial-exponential growth inequality.
+Auxiliary bound `(k + 1) * (8 * k + 11) ≤ 2 ^ (4 * k + 4)`, written in the
+form needed by the subsequent logarithmic estimate. In the induction step,
+each polynomial factor grows by at most a factor of two, while the exponential
+side grows by a factor of sixteen.
 -/
 private theorem compression_growth_aux (k : ℕ) :
     (k + 1) * (2 * (4 * k + 4) + 3) ≤
@@ -409,8 +456,10 @@ private theorem compression_growth_aux (k : ℕ) :
 
 
 /--
-For every finite number of primes, there exists a
-word length exceeding the exponent-description bound.
+For every natural number `k`, there exists a length `L` strictly greater
+than the description-length bound `k * (2 * Nat.log2 L + 3)`.
+The proof chooses `L = 2 ^ (4 * k + 4)` explicitly and uses
+`compression_growth_aux`. It does not require an actual list of primes.
 -/
 theorem exists_compression_length (k : ℕ) :
     ∃ L : ℕ, k * (2 * Nat.log2 L + 3) < L := by
@@ -432,12 +481,18 @@ theorem exists_compression_length (k : ℕ) :
     _ ≤ 2 ^ (4 * k + 4) :=
       compression_growth_aux k
 
-/--
-There exist infinitely many prime numbers.
+/-! ## 6. Main Theorem -/
 
-Proof by the incompressibility method:
-assuming finitely many primes yields a description
-method that compresses an incompressible binary word.
+/--
+The set of prime numbers is infinite, by the incompressibility method.
+Assume it is finite and fix an enumeration `P.toList` and its associated
+description method. Choose a length `L` for which the exponent-description
+bound is strictly below `L`, then choose an incompressible word of that length
+relative to the fixed method. Arithmetic reconstruction gives a valid
+description of the word, so its complexity is at most the description length.
+Incompressibility gives the opposite lower bound `L`, yielding a contradiction.
+No hypotheses concerning incompressibility, valid descriptions or growth are
+left as external assumptions.
 -/
 theorem infinite_primes_by_incompressibility :
     Set.Infinite {p : ℕ | Nat.Prime p} := by
@@ -464,7 +519,7 @@ theorem infinite_primes_by_incompressibility :
   obtain ⟨L, hL⟩ :=
     exists_compression_length P.toList.length
 
-  -- 5. Choose an incompressible word of length L.
+  -- 5. Choose an incompressible word of length L relative to the fixed method.
   obtain ⟨w, hw, h_incomp⟩ :=
     exists_incompressible_word
       (primeDescriptionMethod P.toList) L
@@ -489,7 +544,7 @@ theorem infinite_primes_by_incompressibility :
       (primeEncode P.toList w).length < L :=
     lt_of_le_of_lt h_bound hL
 
-  -- 9. Incompressibility implies the opposite.
+  -- 9. Combine the complexity bounds in ℕ∞ and transfer back to ℕ.
   have h_long :
       L ≤ (primeEncode P.toList w).length :=
     ENat.natCast_le_natCast.mp

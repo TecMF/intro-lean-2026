@@ -3,20 +3,23 @@ import Mathlib.Data.Nat.Log
 import KolmogorovPrimes.Basic
 
 /-!
-# Elementary self-terminating code
+# Elementary Self-Terminating Encoding
 
-Defines `bar`, its exact length, a decoder and the proof that decoding
-recovers the original binary word and its unprocessed suffix.
+The flag-prefixed code `bar` makes concatenated binary words unambiguously
+parseable, including the empty word. This module establishes its exact
+length and implements `decodeBar`, which recovers one encoded word while
+preserving the unconsumed suffix. The round-trip theorem provides the
+correctness guarantee used by the exponent-list decoder.
 -/
 namespace KolmogorovPrimes
 
 /-! ## 1. Elementary Self-Terminating Code (`bar`) -/
 
 /--
-Elementary self-terminating encoding ($\overline{w}$).
-For each bit `b` of the original word, we prefix the control bit `false` (0),
-indicating continuation. At the end of the word, we insert the bit `true` (1)
-as a stop delimiter.
+Encodes each data bit `b` as the pair `false :: b` in the output stream,
+where `false` is a continuation flag. A final `true` in a control position
+terminates the word. Thus the empty word is encoded as `[true]`, and the
+word `[true, false]` is encoded as `[false, true, false, false, true]`.
 -/
 def bar (s : BinWord) : BinWord :=
   match s with
@@ -24,8 +27,9 @@ def bar (s : BinWord) : BinWord :=
   | b :: bs => false :: b :: bar bs
 
 /--
-Length lemma for `bar`:
-The self-terminating code of a word `w` has exactly `2 * |w| + 1` bits.
+The encoded length is exactly twice the original length plus one bit.
+Structural induction accounts for two bits per input bit and one final
+stop flag, including for the empty word.
 -/
 theorem length_bar (w: BinWord) : (bar w).length = 2 * w.length + 1 := by
   induction w with
@@ -36,8 +40,10 @@ theorem length_bar (w: BinWord) : (bar w).length = 2 * w.length + 1 := by
     simp [Nat.mul_add]
 
 /--
-Decodes a self-terminating binary word, returning
-the original word and the unprocessed suffix.
+Parses one self-terminating word. A `true` in a control position marks the
+end; a `false` requires a following data bit and a recursively decodable
+remainder. On success, returns `some (word, suffix)` without consuming the
+suffix. Returns `none` if the first code is incomplete or lacks a stop flag.
 -/
 def decodeBar : BinWord → Option (BinWord × BinWord)
   | [] => none
@@ -49,8 +55,10 @@ def decodeBar : BinWord → Option (BinWord × BinWord)
     | some (w, suffix) => some (b :: w, suffix)
 
 /--
-Decoding an encoded word followed by an arbitrary
-suffix recovers both the original word and the suffix.
+Decoding `bar w ++ rest` returns `some (w, rest)` for every word and arbitrary
+suffix. Structural induction removes one continuation flag and one data bit
+at a time. This round-trip identity guarantees that successive codewords can
+be recovered without ambiguity.
 -/
 theorem decodeBar_append (w rest : BinWord) :
     decodeBar (bar w ++ rest) = some (w, rest) := by
