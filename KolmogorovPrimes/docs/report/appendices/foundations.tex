@@ -37,4 +37,4 @@ theorem ecomplexity_le_length (h : M.Produces p x) :
     M.ecomplexity x ≤ p.length :=
   iInf₂_le p h
 \end{lstlisting}
-The field \texttt{run} returns an abstract computation; \texttt{Produces} asserts that it produces the given object. The infimum ranges over all descriptions and proofs of validity, with lengths embedded in the extended naturals. The lemma \texttt{iInf₂\_le} supplies an upper bound from a single valid member of the infimum family. The counting theorem specialized to \texttt{BinWord} is shown in Listing~\ref{lst:bg-incompressible}.
+The field \texttt{run} returns an abstract computation; \texttt{Produces} asserts that it produces the given object. The infimum ranges over all descriptions and proofs of validity, with lengths embedded in the extended naturals. The lemma \texttt{iInf\textsubscript{2}\_le} supplies an upper bound from a single valid member of the infimum family. The counting theorem specialized to \texttt{BinWord} is shown in Listing~\ref{lst:bg-incompressible}.
