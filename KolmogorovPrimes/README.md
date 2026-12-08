@@ -44,9 +44,13 @@ lake build
 lake env lean KolmogorovPrimes/DependencyAudit.lean
 ```
 
-The extension is a first implementation awaiting Lean elaboration in the
-pinned environment. The original infinitude theorem and its audit are not
-modified. The original audit covers the original theorem, not the new ones.
+The extension compiled successfully in the pinned environment (2,713 Lake jobs,
+reported by the project author). The original infinitude proof is unchanged.
+The dependency audit now includes the original target and all eight extension
+theorems, with theorem-specific positive dependency checks, the original
+forbidden-name list, an additional prohibition on using the project's original
+infinitude theorem in the extension, and the standard axiom allowlist.
+Successful execution of the extended audit remains to be confirmed.
 
 ## Current status
 

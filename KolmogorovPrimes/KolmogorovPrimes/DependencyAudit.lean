@@ -1,4 +1,4 @@
-import KolmogorovPrimes.InfinitudePrimes
+import KolmogorovPrimes.SmoothNumberComplexity
 import Lean
 
 /-!
@@ -17,6 +17,7 @@ imported proof bodies rather than only their public signatures. A control
 check must detect the existing Euclidean proof in Mathlib. This is a
 reproducible check against identified dependencies, not a theorem of logical
 independence or a test of every mathematically equivalent proposition.
+The extension on restricted prime support is also audited theorem by theorem.
 Run `lake env lean KolmogorovPrimes/DependencyAudit.lean` after building the
 mathematical modules to repeat the audit.
 -/
@@ -132,5 +133,78 @@ run_cmd do
   logInfo "No listed Mathlib infinitude theorem occurs in the dependency closure."
   logInfo "The intended factorization and incompressibility results were detected."
   logInfo m!"Axioms reported by Lean: {axioms.toList}"
+
+/-! ## Restricted-prime-support extension
+
+Audit every theorem separately. In addition to the original forbidden list,
+reject the project's original infinitude theorem: the extension must not
+derive its conclusions by reusing that theorem. Required dependencies vary
+with the role of each theorem. The cardinality theorem must reach the
+counting result in Complexitylib, whereas the two existence corollaries
+must reach the incompressible-word existence result.
+-/
+
+#print axioms KolmogorovPrimes.encard_smooth_words_lt
+#print axioms KolmogorovPrimes.exists_prime_outside_finset_by_incompressibility
+
+set_option maxHeartbeats 0 in
+run_cmd do
+  let env ← getEnv
+  let kernelEnv := env.toKernelEnv
+
+  let factorization := `Nat.prod_factorization_pow_eq_self
+  let upperBound :=
+    `Cslib.Kolmogorov.DescriptionMethod.ecomplexity_le_length
+  let counting :=
+    `Cslib.Kolmogorov.DescriptionMethod.encard_setOf_ecomplexity_lt
+  let existence :=
+    `Cslib.Kolmogorov.DescriptionMethod.exists_length_eq_le_ecomplexity
+
+  let targets : List (Name × List Name) :=
+    [(`KolmogorovPrimes.reconstruct_extract_eq_self_of_support_subset,
+        [factorization]),
+     (`KolmogorovPrimes.decodePrimeWord_encode_of_support_subset,
+        [factorization, `KolmogorovPrimes.decodeExponents_encode,
+         `KolmogorovPrimes.bin_wordToNat]),
+     (`KolmogorovPrimes.primeDescriptionMethod_produces_of_support_subset,
+        [factorization, `KolmogorovPrimes.decodePrimeWord_encode_of_support_subset]),
+     (`KolmogorovPrimes.ecomplexity_le_primeDescriptionBound,
+        [factorization, upperBound, `KolmogorovPrimes.primeEncode_length]),
+     (`KolmogorovPrimes.exists_prime_factor_outside_of_high_complexity,
+        [factorization, upperBound,
+         `KolmogorovPrimes.ecomplexity_le_primeDescriptionBound]),
+     (`KolmogorovPrimes.encard_smooth_words_lt,
+        [factorization, upperBound, counting,
+         `KolmogorovPrimes.ecomplexity_le_primeDescriptionBound]),
+     (`KolmogorovPrimes.exists_word_with_prime_factor_outside,
+        [factorization, upperBound, existence,
+         `KolmogorovPrimes.exists_prime_factor_outside_of_high_complexity]),
+     (`KolmogorovPrimes.exists_prime_outside_finset_by_incompressibility,
+        [factorization, upperBound, existence,
+         `KolmogorovPrimes.exists_word_with_prime_factor_outside,
+         `KolmogorovPrimes.exists_compression_length])]
+
+  let extensionForbidden :=
+    `KolmogorovPrimes.infinite_primes_by_incompressibility :: forbidden
+
+  for (target, required) in targets do
+    let deps ←
+      match collectDependencies kernelEnv [target] {} with
+      | .ok result => pure result
+      | .error msg => throwError "Extension audit failed for {target}: {msg}"
+    for name in extensionForbidden do
+      if deps.contains name then
+        throwError "Forbidden dependency in {target}: {name}"
+    for name in required do
+      unless deps.contains name do
+        throwError "Expected dependency not found in {target}: {name}"
+    let axioms ← Lean.collectAxioms target
+    for name in axioms do
+      unless allowedAxioms.contains name do
+        throwError "Unexpected axiom in {target}: {name}"
+    logInfo m!"Extension audit passed: {target}; {deps.size} declarations inspected."
+    logInfo m!"Axioms reported by Lean: {axioms.toList}"
+
+  logInfo "Restricted-prime-support extension: all eight dependency audits passed."
 
 end KolmogorovPrimes.DependencyAudit
