@@ -1,91 +1,56 @@
-@book{schoning1998kolmogorov,
-  author    = {Sch{\"o}ning, U. and Pruim, R. J.},
-  title     = {Gems of Theoretical Computer Science},
-  chapter   = {Topic 9: Lower Bounds via Kolmogorov Complexity},
-  pages     = {77--83},
-  publisher = {Springer-Verlag},
-  address   = {Berlin, Heidelberg},
-  year      = {1998}
-}
-@book{apostol1976introduction,
-  author    = {Apostol, Tom M.},
-  title     = {Introduction to Analytic Number Theory},
-  series    = {Undergraduate Texts in Mathematics},
-  publisher = {Springer-Verlag},
-  address   = {New York, NY},
-  year      = {1976},
-  isbn      = {978-0387901633},
-  doi       = {10.1007/978-1-4757-5579-4}
-}
-
-@article{elias1975universal,
-  author    = {Elias, Peter},
-  title     = {Universal Codeword Sets and Representations of the Integers},
-  journal   = {IEEE Transactions on Information Theory},
-  volume    = {21},
-  number    = {2},
-  pages     = {194--203},
-  year      = {1975},
-  doi       = {10.1109/TIT.1975.1055349}
-}
-
 @inproceedings{moura2021lean,
-  title={The lean 4 theorem prover and programming language},
-  author={Moura, Leonardo de and Ullrich, Sebastian},
-  booktitle={International Conference on Automated Deduction},
-  pages={625--635},
-  year={2021},
-  organization={Springer}
+  author    = {de Moura, Leonardo and Ullrich, Sebastian},
+  title     = {The {Lean 4} Theorem Prover and Programming Language},
+  booktitle = {Automated Deduction -- CADE 28},
+  editor    = {Platzer, Andr{\'e} and Sutcliffe, Geoff},
+  publisher = {Springer},
+  address   = {Cham},
+  pages     = {625--635},
+  year      = {2021},
+  doi       = {10.1007/978-3-030-79876-5_37}
+}
+
+@book{schoning1998gems,
+  author = {Sch{\"o}ning, Uwe and Pruim, Randall},
+  title = {Gems of Theoretical Computer Science},
+  publisher = {Springer},
+  address = {Berlin},
+  year = {1998},
+  note = {Topic 9: Kolmogorov Complexity and the Incompressibility Method, p.~77--85}
 }
 
 @book{li2019introduction,
-  author    = {Li, Ming and Vit{\'a}nyi, Paul},
-  title     = {An Introduction to Kolmogorov Complexity and Its Applications},
-  edition   = {4},
+  author = {Li, Ming and Vit{\'a}nyi, Paul},
+  title = {An Introduction to Kolmogorov Complexity and Its Applications},
+  edition = {4},
   publisher = {Springer},
-  address   = {Cham},
-  year      = {2019},
+  address = {Cham},
+  year = {2019}
 }
 
 @inproceedings{mathlib2020,
-  author    = {{THE MATHLIB COMMUNITY}},
-  title     = {The {Lean} Mathematical Library},
+  author = {{The Mathlib Community}},
+  title = {The {Lean} Mathematical Library},
   booktitle = {Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs},
-  series    = {CPP 2020},
-  publisher = {ACM},
-  address   = {New York},
-  pages     = {367--381},
-  year      = {2020},
-  doi       = {10.1145/3372885.3373824},
+  series = {CPP 2020}, publisher = {ACM}, address = {New York},
+  pages = {367--381}, year = {2020},
+  doi = {10.1145/3372885.3373824}
 }
 
 @misc{complexitylib2026,
-  author        = {{CSLIB COMMUNITY}},
-  title         = {Complexitylib: Formalized Computational Complexity Theory in Lean 4},
-  howpublished  = {GitHub repository},
+  author        = {{CSLib Community}},
+  title         = {{Complexitylib}: Kolmogorov Complexity and Incompressibility in {Lean 4}},
+  howpublished  = {GitHub source repository, {CSLib Frontier}},
   year          = {2026},
-  url           = {https://github.com/cslib-community/complexitylib},
-  urlaccessdate = {16 nov. 2026},
+  url           = {https://github.com/cslib-community/cslib-frontier/tree/fc70c51eddf647ccd145be50dde5c192c6e8bb12},
+  note          = {Revision fc70c51eddf647ccd145be50dde5c192c6e8bb12, modules CslibFrontier.Computability.Kolmogorov.Basic and Incompressibility}
 }
 
-@book{cover2006elements,
-  author    = {Cover, Thomas M. and Thomas, Joy A.},
-  title     = {Elements of Information Theory},
-  edition   = {2},
-  publisher = {Wiley-Interscience},
-  address   = {Hoboken, NJ},
-  year      = {2006},
-  isbn      = {978-0-471-24195-9},
-  doi       = {10.1002/047174882X}
-}
-
-@article{avigad2007formalPNT,
-  author    = {Avigad, Jeremy and Donnelly, Kevin and Gray, David and Raff, Paul},
-  title     = {A Formally Verified Proof of the Prime Number Theorem},
-  journal   = {ACM Transactions on Computational Logic},
-  volume    = {9},
-  number    = {1},
-  pages     = {2:1--2:23},
-  year      = {2007},
-  doi       = {10.1145/1297658.1297660}
+@misc{mathlibPrimeInfinite2026,
+  author       = {{The Mathlib Community}},
+  title        = {{Mathlib}: Infinitude of Prime Numbers},
+  howpublished = {Lean source module Mathlib.Data.Nat.Prime.Infinite},
+  year         = {2026},
+  url          = {https://github.com/leanprover-community/mathlib4/blob/69552756cd8a2d2d48763cf7279fd814d6a1224d/Mathlib/Data/Nat/Prime/Infinite.lean},
+  note         = {Revision 69552756cd8a2d2d48763cf7279fd814d6a1224d}
 }
