@@ -1,378 +1,316 @@
-\documentclass[10pt, aspectratio=43]{beamer}
-
-% --- Pacotes Básicos ---
+\documentclass[10pt,aspectratio=169]{beamer}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[brazilian]{babel}
-\usepackage{amsmath, amssymb, amsthm}
-\usepackage{listings}
-\usepackage{xcolor}
-\usepackage{tikz}
-\usepackage{tcolorbox}
-\usepackage{booktabs} % \toprule, \midrule, \bottomrule usados na tabela de resultados
-\usepackage{array}
-\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
-\usepackage[alf]{abntex2cite}
-\setbeamertemplate{caption}[numbered]
-
-% --- Configuração Visual IDÊNTICA ao PDF 09-logic-in-lean ---
-\usetheme{Singapore} % Tema nativo que gera o degradê e os miniframes exatamente como no PDF
-\setbeamertemplate{navigation symbols}{} % Remove ícones de navegação inferiores
-
-% Cores originais do Beamer/PDF
-\definecolor{pucblue}{RGB}{51, 51, 179} % Azul clássico do Beamer (structure) usado no PDF
-\definecolor{commentgreen}{RGB}{0, 110, 0}
-\definecolor{keywordblue}{RGB}{0, 0, 180}
-
+\usepackage{amsmath,amssymb,booktabs,graphicx,listings,xcolor}
+\usetheme{Singapore}
+\definecolor{pucblue}{RGB}{51,51,179}
+\definecolor{ink}{RGB}{31,42,62}
+\definecolor{good}{RGB}{36,117,78}
+\definecolor{stopgold}{RGB}{174,110,24}
 \setbeamercolor{structure}{fg=pucblue}
 \setbeamercolor{title}{fg=pucblue}
 \setbeamercolor{frametitle}{fg=pucblue}
-\setbeamercolor{section in head/foot}{fg=pucblue}
-
-% Ajusta a cor do degradê do tema Singapore para o tom suave do PDF
-\colorlet{beamer@blendedblue}{pucblue}
-
-% Estilo reutilizável para as caixas (tcolorbox); evita repetir as cores em cada slide
-\tcbset{
-  pucbox/.style={colback=pucblue!5!white, colframe=blue!75!black}
-}
-
-% --- Bolinhas vazadas no cabeçalho e marcadores redondos ---
-\setbeamertemplate{mini frames}[circle]
-\setbeamertemplate{itemize items}[circle]
-\setbeamertemplate{enumerate items}[default]
-\setbeamertemplate{sections/subsections in toc}[sections numbered]
-
-% Título dos slides alinhado à esquerda (o tema Singapore centraliza por padrão)
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{block title}{fg=pucblue,bg=pucblue!10}
+\setbeamercolor{block body}{fg=ink,bg=pucblue!4}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{headline}{}
 \setbeamertemplate{frametitle}[default][left]
-
-% Rodapé limpo apenas com numeração X/Y em negrito na direita (oculto quando sem número)
-\setbeamertemplate{footline}{%
-  \hfill \textbf{\insertframenumber/\inserttotalframenumber} \hspace{0.3cm} \vspace{0.2cm}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{footline}{\hfill\textbf{\insertframenumber/13}\hspace{0.4cm}\vspace{0.18cm}}
+\setbeamersize{text margin left=0.65cm,text margin right=0.65cm}
+\newcommand{\takeaway}[1]{\begin{block}{}\centering #1\end{block}}
+\newcommand{\source}[1]{\par{\scriptsize\color{gray}#1}}
+\newcommand{\fig}[2]{\includegraphics[width=#1\linewidth,keepaspectratio]{figures/#2}}
+\lstdefinestyle{lean}{
+  basicstyle=\ttfamily\scriptsize,morekeywords={def,theorem,where,by,have,obtain,exact,fun,let,intro,match,with},keywordstyle=\color{pucblue}\bfseries,
+  comment=[l]{--},commentstyle=\color{good},columns=fullflexible,
+  keepspaces=true,showstringspaces=false,breaklines=true,frame=single,
+  rulecolor=\color{pucblue!30},backgroundcolor=\color{pucblue!3},
+  literate={ℕ}{{$\mathbb N$}}1 {∞}{{$_\infty$}}1
+    {→}{{$\to$}}1 {∀}{{$\forall$}}1 {∃}{{$\exists$}}1
+    {∧}{{$\land$}}1 {≤}{{$\le$}}1 {≠}{{$\ne$}}1
+    {∈}{{$\in$}}1 {⟨}{{$\langle$}}1 {⟩}{{$\rangle$}}1
+    {×}{{$\times$}}1 {⊢}{{$\vdash$}}1 {←}{{$\leftarrow$}}1
+    {⊆}{{$\subseteq$}}1 {·}{{$\cdot$}}1 {∣}{{$\mid$}}1
 }
-
-% Slide de Sumário automático no início de cada seção (sem contar nem exibir número de página, igual ao PDF)
-\AtBeginSection[]{
-  {
-    \setbeamertemplate{footline}{}
-    \begin{frame}[noframenumbering]{Sumário}
-      \tableofcontents[currentsection]
-    \end{frame}
-  }
-}
-
-% --- Configuração de Caixas de Código para Lean 4 (Fundo branco e borda fina, igual ao PDF) ---
-\lstdefinelanguage{Lean4}{
-  keywords={def, abbrev, theorem, lemma, example, structure, inductive, where, by, match, intro, apply, exact, rw, cases, with, assumption, rfl, sorry, exfalso, contradiction, forall, exists, Prop, Type, Nat, Bool, List, False, True, And, Or, Not, Injective},
-  keywordstyle=\color{keywordblue}\bfseries,
-  comment=[l]{--},
-  commentstyle=\color{commentgreen}\ttfamily,
-  basicstyle=\ttfamily\footnotesize\color{pucblue!90!black},
-  backgroundcolor=\color{white},
-  frame=single,
-  rulecolor=\color{black},
-  framesep=4pt,
-  xleftmargin=4pt,
-  xrightmargin=4pt,
-  showstringspaces=false,
-  breaklines=true,
-  literate=
-    {→}{{$\rightarrow$}}1
-    {←}{{$\leftarrow$}}1
-    {↔}{{$\leftrightarrow$}}1
-    {∀}{{$\forall$}}1
-    {∃}{{$\exists$}}1
-    {∧}{{$\wedge$}}1
-    {∨}{{$\vee$}}1
-    {¬}{{$\neg$}}1
-    {≠}{{$\neq$}}1
-    {≤}{{$\le$}}1
-    {≥}{{$\ge$}}1
-    {α}{{$\alpha$}}1
-    {β}{{$\beta$}}1
-    {ℕ}{{$\mathbb{N}$}}1
-    {∞}{{$\infty$}}1
-    {∣}{{$\mid$}}1
-    {ç}{{\c{c}}}1
-    {ã}{{\~a}}1
-}
-
-% --- Metadados da Apresentação (Formatação nativa idêntica à capa do PDF) ---
-\title[Infinitude dos primos via Kolmogorov]{Formalizando a Infinitude dos Números Primos via Complexidade de Kolmogorov}
-\subtitle{\small{Uma Prova Formalizada pelo Método da Incompressibilidade em Lean 4}}
-\author{Gabriel Resende Machado\texorpdfstring{\\[0.2ex]}{, }{\footnotesize INF2290: Tópicos em Teoria da Computação IV -- Formalização em Lean}}
-\institute{\small Departamento de Informática, PUC-Rio}
-\date{\tikz[remember picture,overlay] \node[anchor=south, yshift=0.5cm] at (current page.south) {10 de Dezembro de 2026};}
-
+\title[Infinitude dos primos via Kolmogorov]{Formalizando a infinitude dos números primos via complexidade de Kolmogorov}
+\subtitle{Uma demonstração pelo método da incompressibilidade em Lean 4}
+\author{Gabriel Resende Machado}
+\institute{INF2290 -- Tópicos em Teoria da Computação IV\\Departamento de Informática, PUC-Rio}
+\date{10 de dezembro de 2026}
 \begin{document}
 
-% Capa e sumário conforme o layout original.
-{
-  \setbeamertemplate{footline}{}
-  \begin{frame}
-    \titlepage
-  \end{frame}
-}
-{
-  \setbeamertemplate{footline}{}
-  \begin{frame}[noframenumbering]{Sumário}
-    \tableofcontents
-  \end{frame}
-}
-
-\section{Fundamentos}
-
-\begin{frame}{Problema e Objetivo}
-\small
-\begin{itemize}
-  \item A infinitude dos primos é um teorema clássico:
-  \[
-    \mathcal P=\{p\in\mathbb N\mid p\text{ é primo}\}
-    \quad\text{é infinito.}
-  \]
-  \item A Mathlib já contém uma demonstração à maneira de Euclides \cite{mathlibPrimeInfinite2026}.
-  \item O método da incompressibilidade fornece uma demonstração alternativa \cite{schoning1998gems}.
-\end{itemize}
-\begin{tcolorbox}[pucbox,title=Problema de formalização]
-  \footnotesize Como verificar a recuperação da informação, limitar o comprimento das descrições e obter a contradição em Lean, sem reutilizar os teoremas de infinitude identificados na Mathlib?
-\end{tcolorbox}
-\textbf{Objetivo:} formalizar integralmente esse argumento via Complexidade de Kolmogorov.
+% 01 | 0:25 | 0:25 acumulado
+\begin{frame}
+ \titlepage
 \end{frame}
 
-\begin{frame}{Complexidade Relativa e Incompressibilidade}
-\small
-Para um método determinístico \textbf{fixo} $D$, define-se
-\[
- K_D(w)=\min\{|d|:D(d)=w\},
-\]
-com $K_D(w)=\infty$ se não houver descrição.
-\begin{figure}
- \centering
- {\scriptsize Descrições de menos de 3 bits \hfill Palavras de 3 bits\par}
- \includegraphics[width=0.93\textwidth]{figures/counting.png}
- \caption{\scriptsize $2^3-1=7$ descrições para $2^3=8$ palavras.}
-\end{figure}
-\begin{tcolorbox}[pucbox,title=Princípio da incompressibilidade]
- \centering $\forall D,L,\ \exists w:\ |w|=L\ \land\ L\le K_D(w)$.
-\end{tcolorbox}
-{\scriptsize Cada descrição produz no máximo uma palavra. A contagem garante existência, não identifica a palavra \cite{li2019introduction,complexitylib2026}.}
-\end{frame}
-
-\section{Demonstração}
-
-\begin{frame}{Hipótese de Finitude dos Primos}
-\small
-Suponha, por contradição, que todos os primos formem uma lista finita, fixa e sem repetições:
-\[
- P=(p_1,\ldots,p_k).
-\]
-Pelo Teorema Fundamental da Aritmética, para $n>0$,
-\[
- n=\prod_{i=1}^{k}p_i^{e_i}.
-\]
-\begin{center}
- \begin{tabular}{c|rrrr}
- Primo & 2 & 3 & 5 & 7\\ \midrule
- Expoente & 3 & 2 & 1 & 0
- \end{tabular}\\[2mm]
- $360=2^3\cdot3^2\cdot5^1\cdot7^0$
-\end{center}
-\begin{tcolorbox}[pucbox,title=Ideia da descrição]
- \footnotesize Conhecida a lista $P$, basta transmitir os expoentes. A lista faz parte do decodificador e não muda de uma palavra para outra.
-\end{tcolorbox}
-{\scriptsize A lista do exemplo é apenas ilustrativa.}
-\end{frame}
-
-\begin{frame}{Etapa 1: Preservação da Palavra Binária}
-\small
-A avaliação binária \emph{little-endian} pode perder zeros de ordem alta.
-\begin{figure}
- \centering
- {\scriptsize Sem sentinela \hfill Com sentinela\par}
- \includegraphics[width=0.93\textwidth]{figures/sentinel.png}
- \caption{\scriptsize Acrescenta-se um bit $1$ na posição mais significativa.}
-\end{figure}
-Se $L=|w|$ e $V(w)$ é seu valor binário,
-\[
- N(w)=2^L+V(w),\quad 2^L\le N(w)<2^{L+1}.
-\]
-\begin{tcolorbox}[pucbox,title=Propriedades verificadas]
- \centering
- $N(w)>0,\quad \operatorname{bin}(N(w))=w\mathbin{\|}[1]$\\
- $\ell(N(w))=L$
-\end{tcolorbox}
-{\scriptsize $\ell$ é o logaritmo inteiro de base 2, com $\ell(0)=0$.}
-\end{frame}
-
-\begin{frame}{Etapa 2: Codificação Autodelimitada}
-\small
-A concatenação direta pode ser ambígua, mesmo conhecendo o número de expoentes:
-\[
- \operatorname{bin}(1)\mathbin{\|}\operatorname{bin}(2)
- =101=
- \operatorname{bin}(5)\mathbin{\|}\operatorname{bin}(0).
-\]
-\begin{figure}
- \centering
- \includegraphics[width=0.90\textwidth]{figures/bar_encoding.png}
- \caption{\scriptsize O código \texttt{bar} acrescenta $0$ antes de cada dado e termina com $1$ em posição de controle.}
-\end{figure}
-\[
- |\operatorname{bar}(w)|=2|w|+1,\qquad
- \operatorname{bar}(\varepsilon)=[1].
-\]
-\begin{tcolorbox}[pucbox,title=Corretude da decodificação]
- \centering\footnotesize
- $\operatorname{decodeBar}(\operatorname{bar}(w)\mathbin{\|}v)
-   =\operatorname{some}(w,v)$.
-\end{tcolorbox}
-{\scriptsize O sufixo $v$ permanece disponível para ler os próximos expoentes.}
-\end{frame}
-
-\begin{frame}{Etapa 3: Descrição por Expoentes}
-\small
-Exemplo com $P=(2,3,5)$ e $w=[0,0,0,1,0]$:
-\[
- N(w)=32+8=40=2^3\cdot3^0\cdot5^1.
-\]
-\begin{figure}
- \centering
- \includegraphics[width=0.90\textwidth]{figures/exponent_encoding.png}
- \caption{\scriptsize Expoentes codificados individualmente e concatenados em uma fita de 9 bits.}
-\end{figure}
-Decodificação: ler $(3,0,1)$, reconstruir $40$, converter em bits e remover a sentinela.
-\begin{tcolorbox}[pucbox,title=Corretude de ponta a ponta]
- \centering
- $D_P(E_P(w))=w$
-\end{tcolorbox}
-{\scriptsize Sob a hipótese de finitude, vale para toda palavra. O exemplo ilustra recuperação, não compressão: 9 bits contra 5.}
-\end{frame}
-
-\begin{frame}{Etapa 4: Limite do Comprimento}
-\small
-Como $p_i^{e_i}\mid n$, $p_i\ge2$ e $n=N(w)>0$,
-\[
- 2^{e_i}\le p_i^{e_i}\le n
- \quad\Longrightarrow\quad
- e_i\le\ell(n)=L.
-\]
-O custo de representar cada expoente satisfaz:
-\begin{align*}
- |\operatorname{bin}(e_i)|&\le\ell(e_i)+1,\\
- |\operatorname{bar}(\operatorname{bin}(e_i))|
- &\le 2\ell(e_i)+3
- \le 2\ell(L)+3.
-\end{align*}
-\begin{tcolorbox}[pucbox,title=Cota uniforme para os $k$ expoentes]
+% 02 | 0:55 | 1:20
+\begin{frame}{Problema e objetivo}
+ \begin{columns}[T,onlytextwidth]
+ \column{.48\textwidth}
+ \textbf{Resultado conhecido}
  \[
-   \boxed{|E_P(w)|\le k(2\ell(L)+3)}
+ \mathcal P=\{p\in\mathbb N\mid p\text{ é primo}\}
+ \quad\text{é infinito.}
  \]
- \footnotesize Com $k$ fixo, a cota cresce logaritmicamente em $L$.
-\end{tcolorbox}
+ A demonstração de Euclides já está disponível na Mathlib.
+ \column{.48\textwidth}
+ \textbf{Desafio da formalização}
+ \begin{itemize}
+  \item Uma descrição curta deve permitir recuperar a palavra original.
+  \item Seu comprimento deve ser limitado formalmente.
+  \item A prova não deve reutilizar as demonstrações de infinitude identificadas na Mathlib.
+ \end{itemize}
+ \end{columns}
+ \takeaway{Objetivo: verificar em Lean uma demonstração alternativa, baseada no método da incompressibilidade.}
+ \source{Schöning e Pruim (1998), Exercício 9.1 \cite{schoning1998gems}; Mathlib \cite{mathlibPrimeInfinite2026}.}
 \end{frame}
 
-\begin{frame}{Etapa 5: Comprimento Suficientemente Grande}
-\small
-Escolha explícita: $L=2^{4k+4}$, de modo que $\ell(L)=4k+4$.
-\begin{itemize}
- \item $A(k)=(k+1)(8k+11)$ e $B(k)=2^{4k+4}$.
- \item Base: $A(0)=11\le16=B(0)$.
- \item Passo: $A(k+1)\le4A(k)$, enquanto $B(k+1)=16B(k)$.
-\end{itemize}
-Por indução, $A(k)\le B(k)$ para todo $k$.
-\begin{center}
+% 03 | 1:15 | 2:35
+\begin{frame}{Complexidade relativa e incompressibilidade}
+ Para um método de descrição determinístico fixo $D$,
+ \[
+ K_D(w)=\min\{|d|:D(d)=w\},
+ \qquad K_D(w)=\infty\text{ se não houver descrição.}
+ \]
+ \begin{columns}[onlytextwidth]
+  \column{.49\textwidth}\centering\small Descrições com menos de 3 bits
+  \column{.49\textwidth}\centering\small Palavras de 3 bits
+ \end{columns}
+ \centering
+ \fig{.70}{counting.png}\\[-1mm]
+ {\small $2^3-1=7$ descrições \hfill $2^3=8$ palavras}\\
+ \raggedright
+ \takeaway{$\forall D,L,\;\exists w:\quad |w|=L\ \land\ L\le K_D(w)$.}
+ \source{A palavra vazia é $\varepsilon$. Cada descrição produz no máximo uma palavra \cite{li2019introduction,complexitylib2026}.}
+\end{frame}
+
+% 04 | 1:00 | 3:35
+\begin{frame}{A hipótese que será refutada}
+ Suponha, por contradição, que exista uma lista finita e fixa de todos os primos:
+ \[
+ P=(p_1,\ldots,p_k).
+ \]
+ Pelo teorema fundamental da aritmética, todo natural positivo é recuperável a partir dos expoentes:
+ \[
+ n=\prod_{i=1}^{k}p_i^{e_i}.
+ \]
+ \begin{center}
+ \begin{tabular}{c|rrrr}
+  Primo & 2 & 3 & 5 & 7\\ \midrule
+  Expoente & 3 & 2 & 1 & 0
+ \end{tabular}
+ \qquad $360=2^3\,3^2\,5^1\,7^0$.
+ \end{center}
+ \takeaway{Se $P$ é conhecida pelo decodificador, basta transmitir os expoentes. A lista permanece fixa para todas as palavras.}
+ \source{O exemplo usa uma lista ilustrativa, não uma lista de todos os primos.}
+\end{frame}
+
+% 05 | 1:10 | 4:45
+\begin{frame}{Etapa 1: preservar todos os bits}
+ Uma palavra binária arbitrária não é necessariamente uma representação canônica.
+ \begin{columns}[onlytextwidth]
+  \column{.43\textwidth}\centering\small Sem sentinela
+  \column{.53\textwidth}\centering\small Com sentinela (último bit em âmbar)
+ \end{columns}
+ {\centering\fig{.73}{sentinel.png}\par}
+ Na ordem \emph{little-endian}, o bit acrescentado é o mais significativo.
+ \[
+ L=|w|,\qquad N(w)=2^L+V(w),\qquad 2^L\le N(w)<2^{L+1}.
+ \]
+ \takeaway{$N(w)>0,\quad \operatorname{bin}(N(w))=w\mathbin{\|}[1],\quad \ell(N(w))=L$.}
+ \source{$V$ é a avaliação binária e $\ell$ é o logaritmo inteiro de base 2, com $\ell(0)=0$.}
+\end{frame}
+
+% 06 | 1:15 | 6:00
+\begin{frame}{Etapa 2: codificar sem ambiguidade}
+ Concatenar representações binárias diretamente pode perder as fronteiras:
+ \[
+ \operatorname{bin}(1)\mathbin{\|}\operatorname{bin}(2)
+ =101=\operatorname{bin}(5)\mathbin{\|}\operatorname{bin}(0).
+ \]
+ A codificação \texttt{bar} insere $0$ antes de cada dado e termina com $1$.
+ \begin{center}\fig{.83}{bar_encoding.png}\\
+ {\small \colorbox{pucblue!10}{0} continuação \quad
+ \fbox{bit} dado \quad \colorbox{orange!25}{1} parada}\end{center}
+ \[
+ |\operatorname{bar}(w)|=2|w|+1,
+ \qquad \operatorname{bar}(\varepsilon)=[1].
+ \]
+ \takeaway{$\operatorname{decodeBar}(\operatorname{bar}(w)\mathbin{\|}v)
+ =\operatorname{some}(w,v)$.}
+ \source{O sufixo $v$ precisa ser preservado para decodificar os expoentes seguintes.}
+\end{frame}
+
+% 07 | 1:10 | 7:10
+\begin{frame}{Etapa 3: construir uma descrição recuperável}
+ \small Exemplo com a lista ilustrativa $P=(2,3,5)$ e $w=[0,0,0,1,0]$:
+ \[
+ N(w)=32+8=40=2^3\cdot3^0\cdot5^1.
+ \]
+ {\centering\fig{.77}{exponent_encoding.png}\par}
+ \[
+ \underbrace{01011}_{3}\;\underbrace{1}_{0}\;\underbrace{011}_{1}
+ \xrightarrow{\text{decodificar}} (3,0,1)
+ \xrightarrow{\text{reconstruir}}40
+ \xrightarrow{\text{remover sentinela}}w
+ \]
+ \takeaway{Sob a hipótese de finitude, $D_P(E_P(w))=w$ para toda palavra $w$.}
+ \source{O exemplo tem 9 bits de descrição e 5 bits originais: ilustra a recuperação, não a compressão.}
+\end{frame}
+
+% 08 | 1:15 | 8:25
+\begin{frame}{Etapa 4: limitar o comprimento da descrição}
+ \begin{columns}[T,onlytextwidth]
+ \column{.47\textwidth}
+ \textbf{Limite de cada expoente}
+ \[
+ p_i^{e_i}\mid n,\quad p_i\ge 2
+ \]
+ \[
+ 2^{e_i}\le p_i^{e_i}\le n
+ \]
+ \[
+ \boxed{e_i\le\ell(n)=L}
+ \]
+ \column{.49\textwidth}
+ \textbf{Custo de codificar um expoente}
+ \begin{align*}
+ |\operatorname{bin}(e_i)|&\le\ell(e_i)+1\\
+ |\operatorname{bar}(\operatorname{bin}(e_i))|
+ &\le 2\ell(e_i)+3\\
+ &\le2\ell(L)+3.
+ \end{align*}
+ \end{columns}
+ \vspace{.3cm}
+ Somando os $k$ códigos, incluindo expoentes nulos:
+ \[
+ \boxed{|E_P(w)|\le k(2\ell(L)+3)}.
+ \]
+ \takeaway{Com $k$ fixo, a cota cresce logaritmicamente em $L$.}
+\end{frame}
+
+% 09 | 1:25 | 9:50
+\begin{frame}{Etapa 5: escolher um comprimento suficientemente grande}
+ É necessário provar uma desigualdade estrita, sem recorrer a limites reais.
+ \[
+ L=2^{4k+4},\qquad \ell(L)=4k+4.
+ \]
+ \begin{columns}[T,onlytextwidth]
+ \column{.55\textwidth}
+ \textbf{Indução auxiliar}
+ \[
+ A(k)=(k+1)(8k+11),\quad B(k)=2^{4k+4}.
+ \]
+ \[
+ A(0)=11\le16=B(0).
+ \]
+ \[
+ A(k+1)\le4A(k),\quad B(k+1)=16B(k).
+ \]
+ Logo, $A(k)\le B(k)$ para todo $k$.
+ \column{.41\textwidth}
+ \textbf{Exemplos da testemunha}
+ \begin{center}
  \begin{tabular}{rrr}
  \toprule
- $k$ & $L$ & $k(2\ell(L)+3)$\\ \midrule
+ $k$ & $L$ & $k(2\ell(L)+3)$\\\midrule
  1 & 256 & 19\\
  2 & 4.096 & 54\\
- 3 & 65.536 & 105\\ \bottomrule
+ 3 & 65.536 & 105\\\bottomrule
  \end{tabular}
-\end{center}
-\begin{tcolorbox}[pucbox,title=Desigualdade estrita]
- \centering\footnotesize
- $k(2\ell(L)+3)=k(8k+11)<(k+1)(8k+11)\le L$.
-\end{tcolorbox}
+ \end{center}
+ \end{columns}
+ \takeaway{$k(2\ell(L)+3)=k(8k+11)<(k+1)(8k+11)\le L$.}
 \end{frame}
 
-\begin{frame}{Etapa 6: Contradição e Infinitude}
-\small
-\begin{enumerate}
- \item Fixar $P$, o método $D_P$ e o comprimento $L$.
- \item Pelo princípio da incompressibilidade, escolher uma palavra $w$ tal que $|w|=L$ e $L\le K_{D_P}(w)$.
- \item A fita $E_P(w)$ descreve $w$ para o \textbf{mesmo} método $D_P$.
-\end{enumerate}
-\begin{tcolorbox}[pucbox,title=Contradição]
+% 10 | 1:10 | 11:00
+\begin{frame}{Etapa 6: a contradição}
+ \begin{enumerate}
+ \item Fixar $P$ e o método $D_P$; escolher $L$ suficientemente grande.
+ \item Pelo princípio de incompressibilidade, existe $w$ de comprimento $L$ com $K_{D_P}(w)\ge L$.
+ \item A descrição $E_P(w)$ é válida para \textbf{o mesmo} método $D_P$.
+ \end{enumerate}
+ \vspace{.2cm}
  \[
-  L\le K_{D_P}(w)\le |E_P(w)|
-     \le k(2\ell(L)+3)<L.
+ \underbrace{L\le K_{D_P}(w)}_{\text{incompressibilidade}}
+ \underbrace{\le |E_P(w)|}_{\text{corretude}}
+ \underbrace{\le k(2\ell(L)+3)}_{\text{cota}}
+ \underbrace{< L}_{\text{crescimento}}.
  \]
- \centering
- Portanto, $L<L$, o que é impossível.
-\end{tcolorbox}
-\textbf{Conclusão:} a hipótese de finitude dos primos é falsa.\\[1mm]
-{\scriptsize Não é necessário um método universal nem uma constante aditiva de simulação.}
+ \takeaway{$L<L$ é impossível. Logo, o conjunto dos primos não pode ser finito.}
+ \source{Não é necessária uma máquina universal nem uma constante aditiva de simulação.}
 \end{frame}
 
-\section{Formalização e Resultados}
-
-\begin{frame}[fragile]{Da Demonstração Matemática ao Lean}
-\begin{figure}
- \centering
- \includegraphics[height=0.45\textheight,keepaspectratio]{figures/architecture.png}
- \caption{\scriptsize Módulos matemáticos e auditoria posterior.}
-\end{figure}
-\begin{lstlisting}[language=Lean4]
+% 11 | 1:05 | 12:05
+\begin{frame}[fragile]{Como o argumento foi formalizado em Lean}
+ \begin{columns}[T,onlytextwidth]
+ \column{.43\textwidth}
+ \centering\fig{.84}{architecture.png}
+ \column{.54\textwidth}
+ \small\textbf{Composição de resultados verificados}
+ \begin{lstlisting}[style=lean]
+def primeDescriptionMethod
+    (ps : List ℕ) : DescriptionMethod BinWord where
+  run tape := Computation.pure (decodePrimeWord ps tape)
+ \end{lstlisting}
+ \begin{lstlisting}[style=lean]
 theorem infinite_primes_by_incompressibility :
     Set.Infinite {p : ℕ | Nat.Prime p} := by
-\end{lstlisting}
-\footnotesize
-Enunciado do teorema concluído. A prova compõe a corretude das funções, a cota de comprimento e o resultado de incompressibilidade. Não há hipóteses externas de compressão.
+ \end{lstlisting}
+ {\scriptsize Enunciado da prova completa; o corpo está no repositório.}
+ \par\small Recursão e indução nos decodificadores; Mathlib na aritmética; Complexitylib na incompressibilidade.
+ \end{columns}
+ \takeaway{O teorema final não assume externamente a corretude nem a existência de compressão.}
+ \source{Lean 4 \cite{moura2021lean}; Mathlib \cite{mathlib2020}; Complexitylib \cite{complexitylib2026}.}
 \end{frame}
 
-\begin{frame}{Verificação e Auditoria de Dependências}
-\small
-\begin{itemize}
- \item Compilação integral bem-sucedida (\texttt{lake build}).
- \item Inspeção transitiva dos tipos e corpos das declarações.
- \item Controle positivo detectou o teorema existente na Mathlib.
-\end{itemize}
-\begin{tcolorbox}[pucbox,title=Resultados da execução validada]
+% 12 | 1:15 | 13:20
+\begin{frame}{Validação e auditoria de dependências}
+ \begin{columns}[T,onlytextwidth]
+ \column{.46\textwidth}
+ \textbf{O que foi verificado}
  \begin{itemize}
-   \item \textbf{9.170} declarações alcançáveis inspecionadas.
-   \item Nenhum dos seis nomes proibidos encontrado.
-   \item Dependências de fatoração e incompressibilidade detectadas.
-   \item Sem dependência de \texttt{sorryAx}.
+ \item Compilação integral concluída.
+ \item Percurso dos tipos, corpos e dependências transitivas.
+ \item Controle positivo: a prova existente na Mathlib é detectada.
  \end{itemize}
- \footnotesize Axiomas: \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}.
-\end{tcolorbox}
-{\scriptsize A auditoria não prova independência lógica absoluta; o número 9.170 não é uma contagem de teoremas próprios.}
+ \column{.50\textwidth}
+ \begin{block}{Resultados da execução local}
+ \centering
+ {\Large\bfseries 9.170}\\[-1mm]
+ {\small declarações alcançáveis inspecionadas}\\[2mm]
+ {\large\bfseries\color{good}0}\quad nomes proibidos encontrados\\
+ {\large\bfseries\color{good}0}\quad dependências de \texttt{sorryAx}\\[1mm]
+ {\small Axiomas: \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}.}
+ \end{block}
+ \end{columns}
+ \takeaway{A auditoria confirma a ausência dos teoremas identificados, não independência lógica absoluta.}
+ \source{Revisão auditada: \texttt{a351a369}; contagem de declarações não equivale a número de teoremas próprios.}
 \end{frame}
 
-\begin{frame}{Considerações Finais}
-\small
-\begin{tcolorbox}[pucbox,title=Contribuições do projeto]
- \begin{itemize}
-  \item Representação reversível de palavras binárias.
-  \item Codificação e reconstrução com provas de corretude.
-  \item Limite explícito da descrição e contradição formal.
-  \item Verificação mecânica e auditoria de dependências.
- \end{itemize}
-\end{tcolorbox}
-A contribuição é a formalização de uma demonstração alternativa de um teorema clássico, integrando Mathlib e Complexitylib.
-\medskip
-
-\textbf{Trabalhos futuros:} investigar outras aplicações da incompressibilidade, sem reivindicar resultados quantitativos já formalizados.
-\medskip
-
-\centering\textbf{Obrigado!}\\
-{\scriptsize \url{https://github.com/gabrielrmachado/intro-lean-2026}}
+% 13 | 0:45 | 14:05
+\begin{frame}{Conclusão}
+ \begin{enumerate}
+ \item Associação reversível entre palavras binárias e naturais positivos.
+ \item Codificação e reconstrução acompanhadas de provas formais de corretude.
+ \item Limite explícito do comprimento e contradição por incompressibilidade.
+ \item Verificação mecânica e auditoria das dependências identificadas.
+ \end{enumerate}
+ \takeaway{A contribuição é a formalização de uma demonstração alternativa de um teorema clássico, não um novo resultado sobre a distribuição dos primos.}
+ \vfill
+ \centering\textbf{Obrigado!}\\[1mm]
+ {\scriptsize Código e relatório: \href{https://github.com/gabrielrmachado/intro-lean-2026}{github.com/gabrielrmachado/intro-lean-2026}}
 \end{frame}
 
-% Material de apoio: fora da exposição cronometrada.
+% Slides de apoio: fora dos 15 minutos.
 \appendix
-\begin{frame}[fragile]{Apoio: Indução no Código Autodelimitado}
-\begin{lstlisting}[language=Lean4]
+\setbeamertemplate{footline}{\hfill\scriptsize Apoio à arguição\hspace{0.4cm}\vspace{0.18cm}}
+\begin{frame}[fragile]{Apoio: corretude do código autodelimitado}
+ \begin{lstlisting}[style=lean]
 def bar (s : BinWord) : BinWord :=
   match s with
   | [] => [true]
@@ -386,12 +324,12 @@ theorem decodeBar_append (w rest : BinWord) :
     change decodeBar (false :: b :: (bar bs ++ rest)) =
       some (b :: bs, rest)
     simp only [decodeBar, ih]
-\end{lstlisting}
-\footnotesize Base: parada imediata e sufixo intacto. Passo: consumir controle e dado; a hipótese de indução recupera a cauda e preserva o sufixo.
+ \end{lstlisting}
+ \small Caso base: parada imediata, sufixo intacto. Passo: consumir controle e dado; a hipótese de indução recupera a cauda e preserva o sufixo.
 \end{frame}
 
-\begin{frame}[fragile]{Apoio: A Contradição no Lean}
-\begin{lstlisting}[language=Lean4]
+\begin{frame}[fragile]{Apoio: as duas desigualdades incompatíveis}
+ \begin{lstlisting}[style=lean]
 have h_bound :=
   primeEncode_length P.toList w h_primes
 rw [hw] at h_bound
@@ -403,47 +341,32 @@ have h_long :
   ENat.natCast_le_natCast.mp
     (le_trans h_incomp h_complexity)
 exact (not_lt_of_ge h_long) h_short
-\end{lstlisting}
-\footnotesize
-Trecho final da demonstração: as desigualdades de complexidade estão em $\mathbb N_\infty$; a coerção é eliminada para contradizer a desigualdade estrita em $\mathbb N$.
+ \end{lstlisting}
+ \small Trecho do corpo do teorema principal: \texttt{h\_incomp} e \texttt{h\_complexity} vivem em $\mathbb N_\infty$; \texttt{h\_long} e \texttt{h\_short} vivem em $\mathbb N$.
 \end{frame}
 
-\begin{frame}{Apoio: Hipóteses e Método de Descrição}
-\small
-\begin{tabular}{L{.29\linewidth}L{.60\linewidth}}
-\toprule
-Hipótese & Papel\\ \midrule
-\texttt{h\_all} & Todo primo pertence a $P$: recuperação.\\
-\texttt{h\_primes} & Todo elemento de $P$ é primo: limite dos expoentes.\\
-\texttt{h\_produces} & A descrição é válida para o método fixado.\\
-\texttt{h\_incomp} & Limite inferior da complexidade.\\
-\texttt{hL} & Desigualdade estrita.\\ \bottomrule
-\end{tabular}
-\medskip
-\begin{tcolorbox}[pucbox,title=Abstração da Complexitylib]
-\footnotesize \texttt{primeDescriptionMethod} utiliza \texttt{Computation.pure} para representar o resultado do decodificador; isso não implica tempo de execução constante.
-\end{tcolorbox}
-\end{frame}
-
-\begin{frame}{Apoio: Reprodutibilidade}
-\small
-\begin{itemize}
- \item Lean \texttt{v4.36.0-rc2}, dependências fixadas pelo manifesto.
- \item Revisão matemática auditada: \texttt{a351a369}.
- \item Execução da compilação e da auditoria:
-\end{itemize}
-\begin{tcolorbox}[pucbox,title=Comandos]
-\footnotesize
-\texttt{lake build}\\[1mm]
-\texttt{lake env lean}\\
-\texttt{KolmogorovPrimes/DependencyAudit.lean}
-\end{tcolorbox}
-{\footnotesize A importação de um módulo não implica a utilização de todos os seus teoremas. A auditoria inspeciona a prova elaborada, não apenas o texto do código.}
+\begin{frame}{Apoio: hipóteses e dependências}
+ \small
+ \begin{tabular}{p{.28\linewidth}p{.65\linewidth}}
+ \toprule
+ Resultado & Papel\\\midrule
+ \texttt{h\_all} & Todo primo pertence a $P$: garante reconstrução.\\
+ \texttt{h\_primes} & Todo elemento da lista é primo: garante limite dos expoentes.\\
+ \texttt{h\_produces} & A descrição construída produz a palavra original.\\
+ \texttt{h\_incomp} & Limite inferior da complexidade no mesmo método.\\
+ \texttt{hL} & Existência de comprimento com desigualdade estrita.\\
+ \bottomrule
+ \end{tabular}
+ \vspace{.3cm}
+ \begin{block}{Reprodutibilidade}
+ \texttt{lake build}\\
+ \texttt{lake env lean KolmogorovPrimes/DependencyAudit.lean}
+ \end{block}
 \end{frame}
 
 \begin{frame}[allowframebreaks]{Referências}
  \footnotesize
- \nocite{moura2021lean,mathlib2020,mathlibPrimeInfinite2026}
+ \bibliographystyle{plain}
  \bibliography{refs}
 \end{frame}
 \end{document}
