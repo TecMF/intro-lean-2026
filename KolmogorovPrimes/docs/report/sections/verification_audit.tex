@@ -1,28 +1,33 @@
 \section{Verification Audit}
 \label{sec:verification}
-The mathematical theorem and its supplementary audit were validated in the pinned environment of Table~\ref{tab:environment}, at the source revision cited in~\cite{kolmogorovPrimesSource2026}. The following commands succeeded:
+The original theorem and the restricted-support extension were validated in the pinned environment of Table~\ref{tab:environment}, at the source revision cited in~\cite{kolmogorovPrimesSource2026}. The following commands succeeded:
 \begin{verbatim}
-lake build KolmogorovPrimes.InfinitudePrimes
+lake build KolmogorovPrimes.SmoothNumberComplexity
 lake env lean KolmogorovPrimes/DependencyAudit.lean
 lake build
 \end{verbatim}
-The mathematical and complete builds reported 2,711 and 4,068 Lake jobs, respectively. These counts are not numbers of theorems.
+The extension build reported 2,713 Lake jobs; the complete build reported 4,071 jobs, including the extended audit. These counts are build tasks, not numbers of theorems.
 
-Since Mathlib already contains infinitude results, checking the target type or searching the local text for a theorem name is insufficient to verify the intended proof strategy. The audit traverses the reachable declaration types, available bodies and inductive/recursor dependencies, rejecting missing declarations and unexpected axioms. A positive control requires traversal from the existing Mathlib set-infinitude declaration to detect \texttt{Nat.exists\_infinite\_primes}. For the target, the closure must exclude six identified infinitude names and include the intended factorization and incompressibility results. Appendix~\ref{app:audit}, Listings~\ref{lst:audit-direct}--\ref{lst:audit-policy}, documents the algorithm and policy. Figure~\ref{fig:dependency-audit} summarizes the procedure.
+Since the conclusion about primes already exists in Mathlib, inspecting the outer theorem statement is insufficient to verify the intended proof strategy. The audit traverses the reachable declaration types, available bodies and inductive/recursor dependencies. A control experiment starts from the existing Mathlib infinitude theorem and must detect \texttt{Nat.exists\_infinite\_primes}. The original proof is checked against six identified Mathlib infinitude declarations. The eight extension theorems are also checked individually, excluding both those names and the project's original infinitude theorem. Each target must reach the mathematical results appropriate to its proof: factorization, valid-description complexity bounds, counting or existence of incompressible words, as applicable. Figure~\ref{fig:dependency-audit} summarizes the original traversal procedure; the same traversal is reused for the extension. Appendix~\ref{app:audit} documents the audit policy.
 \input{figures/dependency_audit}
+
 \begin{table}[htbp]
- \caption{Observed verification and dependency-audit results.}
+ \caption{Observed transitive declaration counts in the pinned environment. All nine target audits passed.}
  \label{tab:audit-observed}
  \centering
- \begin{tabular}{lp{0.45\linewidth}}
- \toprule Criterion & Result\\ \midrule
- Reachable declarations inspected & 9,170\\
- Positive control & Passed\\
- Listed forbidden dependencies & None\\
- Required mathematical dependencies & All detected\\
- Axioms & \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\\
- Dependence on \texttt{sorryAx} & None reported\\
+ \begin{tabular}{lr}
+ \toprule Target (abbreviated) & Declarations\\ \midrule
+ Original infinitude theorem & 9,170\\
+ Generalized arithmetic reconstruction & 5,378\\
+ Generalized decoding correctness & 5,510\\
+ Generalized production & 5,543\\
+ Relative complexity upper bound & 6,945\\
+ Prime divisor outside the set & 6,960\\
+ Smooth-word cardinality bound & 9,113\\
+ Word with an external prime divisor & 9,134\\
+ Prime outside a finite prime set & 9,177\\
  \bottomrule
  \end{tabular}
 \end{table}
-Lean's own axiom collector reported the three axioms in Table~\ref{tab:audit-observed}, without \texttt{sorryAx}. The proof is therefore not axiom-free; rather, it has no reported unfinished proof obligation. The audit checks a finite forbidden-name policy, not logical independence from all equivalent statements. Its count includes imported definitions and facts, and depends on the pinned environment.
+
+For every target, Lean's axiom collector reported only \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. No identified forbidden dependency, missing required dependency or unauthorized axiom was reported. In particular, none of the nine targets depends on \texttt{sorryAx}. The counts in Table~\ref{tab:audit-observed} overlap, since the theorems share library declarations. The audit establishes compliance with a finite dependency policy, not logical independence from all equivalent statements. The mathematical results are accepted by Lean's kernel; the separate metaprogrammatic inspection supplies evidence about the proof strategy.
