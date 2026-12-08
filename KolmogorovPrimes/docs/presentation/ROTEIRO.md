@@ -1,39 +1,43 @@
 # Roteiro oral — 15 minutos
 
-O núcleo tem 13 slides (14 min 05 s de fala + 55 s de margem). Os slides de apoio e referências não integram a exposição cronometrada. Não leia o texto literalmente; explique as relações matemáticas. A palavra incompressível não precisa ser encontrada, e o exemplo de 40 não deve ser apresentado como compressão.
+O formato original (Beamer 4:3, Singapore, sumários automáticos e numeração nativa) foi preservado. A exposição principal tem 13 quadros numerados (capa + 12 de conteúdo), além do sumário geral e dos três sumários automáticos de seção. A duração planejada inclui essas quatro transições; material de apoio e referências não integram a exposição.
 
-| Slide | Duração | Acumulado | Fala e ênfase |
+| Quadro | Duração | Acumulado | Fala e ênfase |
 |---|---:|---:|---|
-| 1 — Capa | 0:25 | 0:25 | Apresente o tema e diga que se trata de uma demonstração alternativa formalizada, não de um teorema novo. |
-| 2 — Problema | 0:55 | 1:20 | A Mathlib já contém Euclides. O desafio é construir um método de descrição comprovadamente correto e mostrar que a prova não reutiliza os resultados identificados de infinitude. |
-| 3 — Incompressibilidade | 1:15 | 2:35 | Defina K_D como menor descrição relativa a D. Conte 7 descrições menores que 3 e 8 palavras. Como D é determinístico, existe pelo menos uma palavra sem descrição curta. A contagem vale para qualquer L; não identifica a palavra. |
-| 4 — Finitude | 1:00 | 3:35 | Assuma uma lista fixa de todos os primos, sem repetição. Explique fatoração única, expoentes zero e por que a lista não precisa ser transmitida: integra o método fixo. O exemplo 360 usa uma lista apenas ilustrativa. |
-| 5 — Sentinela | 1:10 | 4:45 | Leia os bits da esquerda para a direita em ordem little-endian. Sem sentinela, 1, 10 e 100 representam o mesmo número. Acrescentar 1 distingue os valores e torna n positivo. Como a potência mais alta é 2^L, log2 inteiro de n é L. |
-| 6 — Código bar | 1:15 | 6:00 | Mostre a colisão das concatenações sem delimitadores. Cada par começa com 0 e carrega um dado; 1 em posição de controle termina a leitura. Explique por que um 1 de dado não termina o código. O comprimento é 2 vezes o número de dados mais 1; a recuperação preserva o sufixo. |
-| 7 — Exemplo | 1:10 | 7:10 | Percorra w → 40 → (3,0,1) → fita 01011 1 011 → expoentes → 40 → w. Destaque que a lista de primos é a mesma na codificação e decodificação. A fita de 9 bits é maior que o exemplo de 5 bits; aqui se prova a ideia de recuperação, não a redução. |
-| 8 — Cota | 1:15 | 8:25 | Como p^e divide n positivo, p^e <= n; p >= 2 implica 2^e <= n. Logo e <= L. Cada expoente tem no máximo ell(L)+1 bits e bar duplica e acrescenta 1. Somar os k custos fornece a cota. |
-| 9 — Crescimento | 1:25 | 9:50 | Escolher L=2^(4k+4) é suficiente, não ótimo. Mostre A(0)=11<=16=B(0). No passo indutivo, cada fator de A cresce por no máximo 2; B cresce 16 vezes. Daí A<=B, e a troca de k+1 por k torna a desigualdade estrita. Não tente explicar cada tática aqui. |
-| 10 — Contradição | 1:10 | 11:00 | Fixe P e D_P antes de escolher w. Use incompressibilidade, validade da descrição e cota estrita no mesmo método. Leia a cadeia da esquerda para a direita. L<L encerra a hipótese de finitude. Universalidade não é necessária. |
-| 11 — Lean | 1:05 | 12:05 | Basic: representação; SelfTerminatingCode: código e inversão; InfinitudePrimes: aritmética, composição e teorema. Computation.pure embute o resultado, não declara tempo constante. Mostre o enunciado sem hipóteses extras. DependencyAudit inspeciona a prova posteriormente. |
-| 12 — Validação | 1:15 | 13:20 | A compilação foi bem-sucedida. O controle precisa detectar a prova existente, e a análise do alvo rejeita os seis nomes identificados. A busca encontrou os resultados pretendidos de fatoração e incompressibilidade. Explique os 3 axiomas e a ausência de sorryAx; 9.170 é o número de declarações visitadas, não de teoremas próprios. |
-| 13 — Conclusão | 0:45 | 14:05 | Retome as quatro contribuições. Não reivindique ineditismo; o valor está em tornar os passos implícitos verificáveis. Encerre e reserve tempo. |
+| Capa | 0:20 | 0:20 | Tema e caráter de demonstração alternativa. |
+| Sumário geral + Fundamentos | 0:15 | 0:35 | Anunciar os três blocos. Não ler o sumário duas vezes. |
+| Problema e objetivo | 0:45 | 1:20 | Euclides já existe; o problema é formalizar o método e sua corretude. |
+| Complexidade relativa | 1:10 | 2:30 | Definir K_D, explicar 7 descrições para 8 palavras e o argumento geral. |
+| Sumário: Demonstração | 0:08 | 2:38 | Passar diretamente à hipótese de finitude. |
+| Hipótese de finitude | 0:55 | 3:33 | Fixar P; fatores com expoente zero; lista integra o método. |
+| Sentinela | 1:05 | 4:38 | Explicar little-endian, perda de zeros e identidade logarítmica. |
+| Código bar | 1:10 | 5:48 | Colisão da concatenação, controle, dado, parada, sufixo e comprimento. |
+| Descrição por expoentes | 1:10 | 6:58 | Percorrer w → 40 → (3,0,1) → fita → w; exemplo de recuperação, não compressão. |
+| Cota de comprimento | 1:15 | 8:13 | Divisibilidade implica 2^e <= n; e <= L; custo por expoente e soma. |
+| Crescimento | 1:25 | 9:38 | A(0)<=B(0); fatores de A crescem no máximo 2 cada, B cresce 16; estrito ao trocar k+1 por k. |
+| Contradição | 1:05 | 10:43 | Fixar o mesmo método antes da palavra incompressível; explicar cada desigualdade. |
+| Sumário: Formalização e resultados | 0:08 | 10:51 | Transição para implementação. |
+| Lean | 1:05 | 11:56 | Basic: sentinela; SelfTerminatingCode: recursão e indução; InfinitudePrimes: reconstrução e teorema; audit separado. |
+| Auditoria | 1:15 | 13:11 | Controle positivo, dependências proibidas e requeridas, axiomas e limites da auditoria. |
+| Considerações finais | 0:45 | 13:56 | Retomar contribuições e encerrar. |
 
-## Perguntas de arguição para os slides de apoio
-- Por que a lista de todos os primos aparece em uma hipótese e não como algoritmo real?
-- Por que `h_all` e `h_primes` são diferentes?
-- Como `decodeBar_append` é provado por indução e por que se preserva o sufixo?
-- Por que `Computation.pure` não significa que a decodificação tem tempo constante?
-- O que `ENat.natCast_le_natCast.mp` faz?
-- Por que não é necessário o teorema da invariância?
-- Por que a auditoria não prova independência lógica absoluta?
+Margem estimada: 1 min 04 s. Não ler os slides literalmente. As transições são breves e já estão incluídas. Usar os quadros de apoio apenas em resposta a perguntas.
+
+## Questões de arguição
+
+- Por que o método de descrição deve ser fixado antes de escolher a palavra?
+- Por que a sentinela preserva zeros de ordem alta e implica log2(N(w)) = L?
+- Por que um bit de dados igual a 1 não termina a leitura do código?
+- Por que a prova de recuperação do sufixo é necessária para listas de expoentes?
+- Qual a diferença entre h_all e h_primes?
+- Por que a testemunha L = 2^(4k+4) é suficiente?
+- O que Computation.pure e a coerção de ENat significam?
+- Por que a auditoria não é uma demonstração de independência lógica absoluta?
 
 ## Compilação
-A partir deste diretório:
 
-```bash
-latexmk -pdf main.tex
-```
+No diretório docs/presentation, execute:
 
-Ou: `pdflatex main.tex`, `bibtex main`, `pdflatex main.tex` duas vezes.
+    latexmk -pdf main.tex
 
-A versão antiga do PDF foi retirada da árvore atual porque apresentava resultados de outro escopo. Ela permanece acessível no histórico Git. Os PNGs novos e a imagem de arquitetura são os únicos gráficos referenciados nesta apresentação. As figuras antigas não foram removidas para preservar o material histórico.
+As figuras PNG referenciadas são counting.png, sentinel.png, bar_encoding.png, exponent_encoding.png e architecture.png. O layout e as configurações visuais originais foram mantidos; o conteúdo e a organização das seções foram adaptados ao novo escopo. A exposição é planejada para 15 minutos, mas a duração efetiva depende do ensaio.
