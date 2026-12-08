@@ -8,18 +8,19 @@
 \input{config/lean_listings}
 
 \begin{document}
-
 \input{sections/intro}
 \input{sections/theoretical_foundations}
-
-\input{sections/incompressibility_proof}
 \input{sections/formalization_methodology}
-\input{sections/binary_representation}
-\input{sections/prime_description}
-\input{sections/formal_proof}
 \input{sections/verification_audit}
 \input{sections/conclusion}
 
 \bibliography{references/refs}
-
+\clearpage
+\typeout{REPORT-MAIN-PAGES: \number\numexpr\value{page}-1\relax}
+\input{appendices/main}
+\input{appendices/foundations}
+\input{appendices/binary_encoding}
+\input{appendices/prime_description}
+\input{appendices/length_bounds}
+\input{appendices/dependency_audit}
 \end{document}

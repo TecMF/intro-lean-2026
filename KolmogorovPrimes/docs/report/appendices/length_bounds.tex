@@ -1,9 +1,7 @@
-\section{Formal Proof of the Infinitude of Primes}
-\label{sec:results}
-
+\appendixpart{Description-Length Bounds and Growth Lemmas}{app:bounds}
 Having established that the factorization-based tape is a valid description of the original word, the formalization must show that some word length admits a uniform description bound strictly smaller than that length. The proof uses exact natural-number inequalities. It then transfers the complexity bounds, which are stated in the extended naturals, to a contradiction in the ordinary naturals.
 
-\subsection{Length bound for a single exponent}
+\subsubsection*{Length bound for a single exponent}
 Let $n>0$ and $e\le\ell(n)$. The binary length estimate gives $|\operatorname{bin}(e)|\le\ell(e)+1$, and the integer logarithm is nondecreasing. The elementary code consequently satisfies
 \[
  |\operatorname{bar}(\operatorname{bin}(e))|
@@ -24,7 +22,7 @@ theorem length_bar_bin_exponent_le {n e : ℕ} (he : e ≤ Nat.log2 n) :
 
 The rewrite \texttt{rw [length\_bar]} changes the target into an inequality involving the length of the unwrapped representation. The hypothesis \texttt{h\_bin} supplies the zero-inclusive binary bound, and \texttt{h\_log\_mono} compares $\ell(e)$ with $\ell(\ell(n))$ by monotonicity. With these hypotheses the remaining obligation is linear: twice a quantity bounded by $\ell(e)+1$, plus one, is at most twice $\ell(\ell(n))$ plus three. The \texttt{omega} tactic handles this arithmetic without needing to evaluate the logarithms themselves.
 
-\subsection{Summing the encoded lengths}
+\subsubsection*{Summing the encoded lengths}
 A uniform bound on each exponent yields a bound on the concatenated tape. Define $B_n=2\ell(\ell(n))+3$. For a list $es$ of exponents satisfying the individual bound, the desired inequality is $|T(es)|\le |es|B_n$.
 
 \begin{lstlisting}[style=leanreport,caption={Uniform upper bound on an encoded exponent list.},label={lst:total-length}]
@@ -54,27 +52,11 @@ The goal reduces to
 \]
 The two local inequalities bound the left side by $B_n+|\texttt{tail}|B_n$. The rewrites \texttt{Nat.add\_mul} and \texttt{Nat.one\_mul} expose that same expression on the right; \texttt{omega} adds the two bounds. The distributive rewrite is important because the arithmetic solver is not a general nonlinear inequality prover.
 
-\begin{lstlisting}[style=leanreport,caption={Final uniform length bound for the factorization-based encoder.},label={lst:prime-encode-length}]
-theorem primeEncode_length
-    (ps : List ℕ) (w : BinWord)
-    (h_primes : ∀ p ∈ ps, Nat.Prime p) :
-    (primeEncode ps w).length ≤
-      ps.length * (2 * Nat.log2 w.length + 3) := by
-  have hb :=
-    extractExponents_bound ps (wordToNat w)
-      (wordToNat_ne_zero w) h_primes
-  have h :=
-    length_encodeExponents_le
-      (wordToNat w)
-      (extractExponents ps (wordToNat w))
-      hb
-  rw [length_extractExponents, log2_wordToNat] at h
-  exact h
-\end{lstlisting}
+The declaration is reproduced in Listing~\ref{lst:prime-encode-length} in the main text.
 
 For a word $w$, the local lemma \texttt{hb} specializes the exponent bound to \texttt{wordToNat w}, using positivity and the primality of list entries. The general list estimate then applies to the extracted exponents. Rewriting with \texttt{length\_extractExponents} and \texttt{log2\_wordToNat} replaces the list length by the fixed prime-list length and the inner logarithm by $|w|$. The definition of \texttt{primeEncode} identifies the left-hand side with the intended tape length. This proves Equation~\eqref{eq:proof-length} in the precise discrete form used by the main theorem.
 
-\subsection{Constructing a length for strict compression}
+\subsubsection*{Constructing a length for strict compression}
 It remains to prove that for every $k$ there exists an $L$ for which
 \[
  k(2\ell(L)+3)<L.
@@ -140,7 +122,7 @@ The base case is $11\le16$, a closed decidable proposition. In the successor cas
 \]
 The two local inequalities \texttt{h} with subscripts 1 and 2 bound each successor factor by twice its previous value. Their proofs involve only linear arithmetic. The \texttt{calc} block then applies \texttt{Nat.mul\_le\_mul} to multiply the two inequalities. The resulting product is algebraically four times the previous polynomial; \texttt{ring} verifies this identity, not the inequality itself. Since four is at most sixteen, monotonicity of multiplication gives the next inequality. The induction hypothesis can be multiplied on the right by sixteen, and Listing~\ref{lst:pow-step} identifies the resulting exponential with the successor exponential. Every relation in the chain is explicitly justified.
 
-\input{figures/growth_induction}
+
 
 \begin{lstlisting}[style=leanreport,caption={Existence of an explicit length yielding strict compression.},label={lst:compression-length}]
 theorem exists_compression_length (k : ℕ) :
@@ -161,85 +143,4 @@ theorem exists_compression_length (k : ℕ) :
 
 The tactic \texttt{refine} supplies the witness $2^{4k+4}$ and leaves its inequality as the goal. The logarithm of this power is established by \texttt{Nat.log\_pow}. After rewriting the logarithm, strictness follows from the positive gap $2(4k+4)+3=8k+11$ between multiplication by $k$ and multiplication by $k+1$. The rewrite of addition under multiplication exposes this gap for \texttt{omega}. The auxiliary induction provides the final non-strict upper bound. The resulting existential theorem applies to every natural $k$, including zero, without assuming the existence of an actual finite set of all primes.
 
-\subsection{Assembly of the main theorem}
-Listing~\ref{lst:main-infinitude} gives the complete final declaration. Its statement is unconditional in the sense that it takes no additional hypotheses about descriptions or prime distribution. The proof uses classical reasoning and the library foundations described earlier.
-
-\begin{lstlisting}[style=leanreport,caption={Complete Lean proof of the infinitude of primes by incompressibility.},label={lst:main-infinitude}]
-theorem infinite_primes_by_incompressibility :
-    Set.Infinite {p : ℕ | Nat.Prime p} := by
-  classical
-  intro hfinite
-  let P : Finset ℕ := hfinite.toFinset
-  have h_all : ∀ p : ℕ, Nat.Prime p → p ∈ P := by
-    intro p hp
-    exact hfinite.mem_toFinset.mpr hp
-  have h_primes : ∀ p ∈ P.toList, Nat.Prime p := by
-    intro p hp
-    exact hfinite.mem_toFinset.mp
-      (Finset.mem_toList.mp hp)
-  obtain ⟨L, hL⟩ :=
-    exists_compression_length P.toList.length
-  obtain ⟨w, hw, h_incomp⟩ :=
-    exists_incompressible_word
-      (primeDescriptionMethod P.toList) L
-  have h_produces :=
-    primeDescriptionMethod_produces P w h_all
-  have h_complexity :
-      (primeDescriptionMethod P.toList).ecomplexity w ≤
-        ((primeEncode P.toList w).length : ℕ∞) :=
-    DescriptionMethod.ecomplexity_le_length h_produces
-  have h_bound :=
-    primeEncode_length P.toList w h_primes
-  rw [hw] at h_bound
-  have h_short :
-      (primeEncode P.toList w).length < L :=
-    lt_of_le_of_lt h_bound hL
-  have h_long :
-      L ≤ (primeEncode P.toList w).length :=
-    ENat.natCast_le_natCast.mp
-      (le_trans h_incomp h_complexity)
-  exact (not_lt_of_ge h_long) h_short
-\end{lstlisting}
-
-The proof has the following logical stages.
-
-\paragraph{1. Negating the desired finitude.}
-For sets, \texttt{Set.Infinite} is the negation of finiteness. The tactic \texttt{intro hfinite} therefore assumes that the set of all primes is finite and changes the target to \texttt{False}. The command \texttt{classical} makes classical instances available; it does not assume the theorem to be proved. The local definition \texttt{P} converts the hypothetical finite set into a \texttt{Finset} using its finiteness proof.
-
-\paragraph{2. Establishing the two membership directions.}
-The equivalence \texttt{hfinite.mem\_toFinset} connects membership in the original set with membership in the finite representation. Its reverse direction proves \texttt{h\_all}, namely that every prime belongs to $P$. Conversely, the implication in its forward direction, combined with \texttt{Finset.mem\_toList}, proves \texttt{h\_primes}: every entry of the chosen list is prime. These are different obligations. The former is used for reconstruction; the latter is used for length bounds.
-
-\paragraph{3. Choosing the length and then the word.}
-The application of \texttt{exists\_compression\_length} to \texttt{P.toList.length} gives a witness $L$ and a strict inequality \texttt{hL}. The method \texttt{primeDescriptionMethod P.toList} is already determined by the list and is independent of the word. The next \texttt{obtain} destructures the existential theorem for this method into a word $w$, the length equality \texttt{hw}, and the complexity lower bound \texttt{h\_incomp}. The order of selection prevents a circular choice of a decoder specialized to the chosen word.
-
-\paragraph{4. Deriving the upper bound on complexity.}
-The end-to-end reconstruction theorem supplies \texttt{h\_produces}, which establishes that the tape \texttt{primeEncode P.toList w} produces $w$. Applying Complexitylib's \texttt{DescriptionMethod.ecomplexity\_le\_length} yields \texttt{h\_complexity}. This is the formal expression of the fact that the shortest valid description cannot be longer than a particular valid description.
-
-\paragraph{5. Deriving two incompatible length inequalities.}
-The theorem \texttt{primeEncode\_length} supplies \texttt{h\_bound}. Rewriting the word length using \texttt{hw} and composing this estimate with \texttt{hL} through \texttt{lt\_of\_le\_of\_lt} gives \texttt{h\_short}, namely $|E_P(w)|<L$.
-
-In the other direction, \texttt{le\_trans h\_incomp h\_complexity} establishes $(L:\mathbb N_\infty)\le (|E_P(w)|:\mathbb N_\infty)$. Both endpoints are finite naturals. The forward direction of \texttt{ENat.natCast\_le\_natCast} transfers this inequality to ordinary naturals, producing \texttt{h\_long}: $L\le |E_P(w)|$. This transfer is necessary because the lower and upper complexity bounds have a different type from the strict length inequality.
-
-Finally, \texttt{not\_lt\_of\_ge h\_long} is a proof that $|E_P(w)|<L$ cannot hold. Applying it to \texttt{h\_short} constructs a term of type \texttt{False}. The original negation is therefore proved. Table~\ref{tab:main-correspondence} summarizes the correspondence with Equation~\eqref{eq:proof-contradiction}.
-
-\begin{table}[htbp]
- \caption{Local facts in the final proof and their mathematical interpretations.}
- \label{tab:main-correspondence}
- \centering
- \begin{tabular}{lp{0.58\linewidth}}
- \toprule
- Lean hypothesis & Mathematical content\\
- \midrule
- \texttt{hL} & $k(2\ell(L)+3)<L$\\
- \texttt{hw} & $|w|=L$\\
- \texttt{h\_incomp} & $L\le K_{D_P}(w)$\\
- \texttt{h\_produces} & $D_P(E_P(w))=w$\\
- \texttt{h\_complexity} & $K_{D_P}(w)\le |E_P(w)|$\\
- \texttt{h\_bound} & $|E_P(w)|\le k(2\ell(L)+3)$ after rewriting\\
- \texttt{h\_short} & $|E_P(w)|<L$\\
- \texttt{h\_long} & $L\le |E_P(w)|$\\
- \bottomrule
- \end{tabular}
-\end{table}
-
-The proof thus contains the entire contradiction rather than a theorem conditional on an external compression hypothesis. Its use of the intended library results and absence of the identified existing infinitude results are examined separately in the next section.
+The final theorem and its explanation are provided in Section~\ref{sec:results}, Listing~\ref{lst:main-infinitude}.

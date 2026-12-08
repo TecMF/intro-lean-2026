@@ -1,250 +1,63 @@
-\section{Theoretical Foundations}
+\section{Background}
 \label{sec:background}
-
-The proof of the infinitude of primes considered in this work rests on two mathematical facts: every positive natural number admits a prime factorization, and every fixed deterministic description method leaves at least one binary word of each length without a shorter description. Connecting these facts requires a precise account of the representation of natural numbers, the recovery of concatenated binary descriptions, and the meaning of descriptive complexity. This section introduces these concepts and establishes the elementary properties needed in the subsequent proof. Selected Lean declarations are presented to clarify how mathematical notions are represented in the implementation; the detailed verification of the encoding and arithmetic procedures is developed in Sections~\ref{sec:binary-encoding} and~\ref{sec:prime-description}.
-
-\subsection{Elementary Number Theory and Prime Factorization}
+\subsection{Prime factorization and finite support}
 \label{sec:background-arithmetic}
-
-\subsubsection{Divisibility and primality}
-Throughout the paper, $\mathbb{N}=\{0,1,2,\ldots\}$ denotes the natural numbers. For $a,b\in\mathbb{N}$, the notation $a\mid b$ means that there exists $q\in\mathbb{N}$ such that $b=aq$. A natural number $p$ is prime if $p\geq 2$ and its only positive divisors are $1$ and $p$~\cite{hardy2008introduction}. In particular, $0$ and $1$ are not prime. The set whose infinitude is established in this work is
+Let $\mathbb N=\{0,1,2,\ldots\}$. The relation $a\mid n$ means $n=aq$ for some $q\in\mathbb N$. If $n>0$, then $q\ge1$ and $a\le n$. A prime is a natural number $p\ge2$ whose only positive divisors are $1$ and $p$. The proposition studied here is the infinitude of
 \begin{equation}
-  \mathcal{P}=\{p\in\mathbb{N}\mid p\text{ is prime}\}.
-  \label{eq:bg-prime-set}
+ \mathcal P=\{p\in\mathbb N\mid p\text{ is prime}\}.
+ \label{eq:bg-prime-set}
 \end{equation}
-The infinitude of $\mathcal{P}$ means that no finite set contains every prime number. This qualitative statement does not assert a particular rate of growth of the prime-counting function. In the formalization, the corresponding proposition is written as \texttt{Set.Infinite \{p : $\mathbb{N}$ | Nat.Prime p\}}, where \texttt{Nat.Prime} is the primality predicate supplied by Mathlib~\cite{mathlib2020}.
-
-Two consequences of divisibility and primality will be used. First, if $a\mid n$ and $n>0$, then $n=aq$ for some $q\geq 1$, so $a\leq n$. Second, if $p$ is prime, then $p\geq 2$. For every $e\in\mathbb{N}$, monotonicity of exponentiation with respect to its base gives $2^e\leq p^e$. Consequently, whenever $p^e\mid n$ and $n>0$,
+The fundamental theorem of arithmetic states that every natural number $n>1$ has a prime factorization unique up to order~\cite{hardy2008introduction}. Write $F_n(p)$ for the exponent of $p$, with zero value outside the prime factors of $n$. Its support $S_n=\{p:F_n(p)\ne0\}$ is finite, and
 \begin{equation}
-  2^e\leq p^e\leq n.
-  \label{eq:bg-power-divisibility}
+ n=\prod_{p\in S_n}p^{F_n(p)}\qquad(n>0).
+ \label{eq:bg-factorization-product}
 \end{equation}
-These inequalities hold even when $e=0$, since $p^0=1$ divides every natural number. The condition $n>0$ is necessary for the bound $p^e\leq n$: every natural number divides zero, which would make the corresponding estimate invalid in general.
+For $n=1$, the support is empty and the product equals one. If a finite set contains $S_n$, extending the product to that set does not change its value, since every additional factor has exponent zero. This property concerns the factorization of an individual number and does not presuppose the infinitude of primes. In Mathlib, \texttt{Nat.factorization} represents $F_n$ as a finitely supported function (Listing~\ref{lst:bg-extract}).
 
-\subsubsection{The fundamental theorem of arithmetic}
-The fundamental theorem of arithmetic states that every integer $n>1$ can be expressed as a product of prime powers, uniquely up to the order of the factors~\cite{hardy2008introduction}. For $n=1$, the same convention applies by taking the empty product to be $1$. For each positive natural number $n$, let $F_n(p)$ denote the exponent of a prime $p$ in its factorization. The exponent is zero for primes that do not divide $n$. The factorization is therefore naturally represented by a function of finite support:
-\begin{equation}
-  S_n=\operatorname{supp}(F_n)
-      =\{p\in\mathbb{N}\mid F_n(p)\ne 0\}.
-  \label{eq:bg-support}
-\end{equation}
-Here $F_n(p)$ is understood to be zero also for nonprime arguments. Each $S_n$ is finite, regardless of whether the set of all primes is finite, and consists precisely of the prime divisors of $n$. The reconstruction identity becomes
-\begin{equation}
-  n=\prod_{p\in S_n}p^{F_n(p)}\qquad(n>0).
-  \label{eq:bg-factorization-product}
-\end{equation}
-This identity is a statement about the factorization of an individual number; it does not require an enumeration of infinitely many primes.
-
-For example, the prime factorization of $360$ is $2^3\cdot3^2\cdot5$. Its support is $\{2,3,5\}$. If the fixed list of primes is $(2,3,5,7)$, the corresponding exponent list is $(3,2,1,0)$. Although $7$ does not occur in the support, its inclusion does not alter reconstruction because $7^0=1$. Table~\ref{tab:bg-exponents} illustrates this representation.
-
-\begin{table}[htbp]
-  \caption{Representation of $360$ by exponents relative to a fixed list of primes.}
-  \label{tab:bg-exponents}
-  \centering
-  \begin{tabular}{@{}lrrrr@{}}
-    \toprule
-    Prime $p$ & 2 & 3 & 5 & 7 \\
-    \midrule
-    Exponent $F_{360}(p)$ & 3 & 2 & 1 & 0 \\
-    Prime power $p^{F_{360}(p)}$ & 8 & 9 & 5 & 1 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-More generally, if a finite set $P$ contains $S_n$, the product over $S_n$ in Equation~\eqref{eq:bg-factorization-product} can be extended to $P$:
-\begin{equation}
-  \prod_{p\in P}p^{F_n(p)}
-  =\prod_{p\in S_n}p^{F_n(p)}=n.
-  \label{eq:bg-extended-product}
-\end{equation}
-Indeed, the extra factors, indexed by $P\setminus S_n$, all have exponent zero and hence contribute the multiplicative identity. This observation explains why the description method developed later can use the same list of primes for every input. Under the hypothetical assumption that all primes belong to a finite set $P$, the support of every positive natural number is contained in $P$.
-
-Mathlib represents $F_n$ through \texttt{Nat.factorization}, whose result is a finitely supported function (\texttt{Finsupp}) from natural numbers to natural numbers. Unlike an ordinary list, this representation directly associates a number with its exponent and provides a finite set of arguments with nonzero values. The following definition, taken from \texttt{InfinitudePrimes.lean}, extracts the exponents relative to a fixed list of arguments.
-
-\begin{lstlisting}[style=leanreport,caption={Extraction of factorization exponents in the project.},label={lst:bg-extract}]
-def extractExponents (ps : List ℕ) (n : ℕ) : List ℕ :=
-  ps.map (fun p => n.factorization p)
-\end{lstlisting}
-
-The parameter \texttt{ps} is a list of natural numbers, and \texttt{n} is the number to be represented. The anonymous function \texttt{fun p => n.factorization p} is applied by \texttt{List.map} to every entry, preserving both order and length. The definition itself does not impose primality, distinctness, or completeness of the list; these conditions are established as hypotheses where required by later theorems. In particular, a list obtained from a finite set of all primes has no duplicates, and the same enumeration is used for extraction and reconstruction. Numerical sorting is unnecessary.
-
-\subsection{Binary Words and Integer Representations}
+\subsection{Binary words and integer logarithms}
 \label{sec:background-binary}
+Write $\Sigma=\{0,1\}$ and $\Sigma^*$ for all finite binary words, including the empty word $\varepsilon$. For $w=(b_0,\ldots,b_{L-1})$, its length is $|w|=L$ and its little-endian evaluation is
+\[
+ V(w)=\sum_{i=0}^{L-1}b_i2^i.
+\]
+Equivalently, $V(\varepsilon)=0$ and $V(b::u)=b+2V(u)$, where $b::u$ prepends the bit $b$. The concatenation $u\mathbin{\|}v$ has length $|u|+|v|$. Lean represents binary words by \texttt{List Bool}; the alias \texttt{BinWord} and the encoding and evaluation functions are defined in Listings~\ref{lst:bg-binword} and~\ref{lst:bg-binary-definitions}.
 
-\subsubsection{Words, lengths, and concatenation}
-Let $\Sigma=\{0,1\}$ be the binary alphabet. A binary word is a finite sequence of elements of $\Sigma$. The set $\Sigma^L$ contains all words of length $L$, and $\Sigma^*=\bigcup_{L\geq0}\Sigma^L$ denotes the set of all finite binary words. The unique word of length zero is the empty word, denoted by $\varepsilon$. For a word $w$, its length is written $|w|$. If $u$ and $v$ are words, $u\mathbin{\|}v$ denotes their concatenation, satisfying
-\begin{equation}
-  |u\mathbin{\|}v|=|u|+|v|,
-  \qquad u\mathbin{\|}\varepsilon=\varepsilon\mathbin{\|}u=u.
-  \label{eq:bg-concat-length}
-\end{equation}
-For example, $[1,0]\mathbin{\|}[0,1]=[1,0,0,1]$. Distinct words of different lengths can represent the same natural number, as shown below. The distinction between a sequence and its numerical value is central to the construction of a recoverable description.
+The canonical representation $\operatorname{bin}(n)$ is empty for zero and ends in $1$ for positive $n$. Thus $V(\operatorname{bin}(n))=n$, but the converse need not hold on arbitrary words: $[1]$, $[1,0]$, and $[1,0,0]$ all evaluate to one. The sentinel construction in Section~\ref{sec:binary-encoding} addresses this loss of information.
 
-In Lean, the project represents binary words with lists of Boolean values. Listing~\ref{lst:bg-binword} shows the type abbreviation used in \texttt{Basic.lean}.
-
-\begin{lstlisting}[style=leanreport,caption={Representation of binary words.},label={lst:bg-binword}]
-abbrev BinWord := List Bool
-\end{lstlisting}
-
-Here \texttt{Bool} has the two constructors \texttt{false} and \texttt{true}, interpreted as $0$ and $1$. The abbreviation \texttt{BinWord} is definitionally the same type as \texttt{List Bool}; it does not introduce a new data structure. The empty list is \texttt{[]}, \texttt{b :: bs} prepends a bit to a list, \texttt{++} concatenates lists, and \texttt{w.length} returns a natural number. Because the length of a list is not part of its type, words of different lengths can be concatenated and processed without introducing a separate type for each length. The set of words of a particular length is expressed by a property such as \texttt{w.length = L}.
-
-\subsubsection{Little-endian evaluation and canonical representation}
-The implementation follows Mathlib's little-endian convention, in which the least significant bit is stored first. For $w=[b_0,b_1,\ldots,b_{L-1}]$, with each bit interpreted as a natural number, its numerical value is
-\begin{equation}
-  V(w)=\sum_{i=0}^{L-1} b_i2^i.
-  \label{eq:bg-word-value}
-\end{equation}
-Thus $[0,1,1]$ represents $0\cdot 1+1\cdot2+1\cdot4=6$, even though the usual printed binary numeral for six is $110_2$. The bit order concerns the storage of a sequence; the number itself is unchanged.
-
-The evaluation admits a recursive characterization. Writing $b::u$ for a word consisting of a head bit $b$ followed by a tail $u$, the equation above yields
-\begin{equation}
-  V(\varepsilon)=0,\qquad V(b::u)=b+2V(u).
-  \label{eq:bg-recursive-value}
-\end{equation}
-The factor $2$ shifts the weights of all tail bits by one position. Listing~\ref{lst:bg-binary-definitions} presents the two corresponding definitions from \texttt{Basic.lean}.
-
-\begin{lstlisting}[style=leanreport,caption={Canonical binary encoding and evaluation of arbitrary little-endian words.},label={lst:bg-binary-definitions}]
-def bin (n : ℕ) : BinWord :=
-  Nat.bits n
-
-def decodeBin : BinWord → ℕ
-  | [] => 0
-  | b :: bs => Nat.bit b (decodeBin bs)
-\end{lstlisting}
-
-The encoder \texttt{bin} reuses Mathlib's canonical \texttt{Nat.bits}. The decoder \texttt{decodeBin} matches the two possible list forms: the empty list and a head followed by a tail. Its recursive call operates on the structurally smaller list \texttt{bs}. The operation \texttt{Nat.bit b k} represents $2k+b$, with the Boolean interpreted as a bit. These equations implement Equation~\eqref{eq:bg-recursive-value} directly.
-
-The canonical representation of zero is the empty word, whereas the canonical representation of every positive natural number ends in $1$ under the little-endian convention. Thus $V(\operatorname{bin}(n))=n$ for every natural number $n$. The reverse composition, however, is not the identity on all binary words: $V([1])=V([1,0])=V([1,0,0])=1$, but the canonical encoding of $1$ is $[1]$. Evaluation loses the redundant high-order zero bits. The problem is not the little-endian convention itself; analogous loss of leading zeros occurs in big-endian notation.
-
-\subsubsection{The discrete base-2 logarithm and binary length}
 \label{sec:background-logarithm}
-Define $\ell(n)$ as the integer logarithm used throughout this work:
+The integer logarithm is the total function
+\[
+ \ell(n)=\begin{cases}0,&n=0,\\ \lfloor\log_2 n\rfloor,&n>0.\end{cases}
+\]
+The first case is a convention of \texttt{Nat.log2}, not a real logarithm at zero. For $n>0$, $2^{\ell(n)}\le n<2^{\ell(n)+1}$; comparison with the highest nonzero bit gives
 \begin{equation}
-  \ell(n)=
-  \begin{cases}
-    0,&n=0,\\
-    \lfloor\log_2 n\rfloor,&n>0.
-  \end{cases}
-  \label{eq:bg-log2}
+ |\operatorname{bin}(n)|=\ell(n)+1\quad(n>0),
+ \qquad |\operatorname{bin}(n)|\le\ell(n)+1\quad(n\ge0).
+ \label{eq:bg-bin-length}
 \end{equation}
-The value at zero is a convention of the total function \texttt{Nat.log2}, not a claim that the real logarithm of zero exists. For $n>0$, $r=\ell(n)$ is characterized by
-\begin{equation}
-  2^r\leq n<2^{r+1}.
-  \label{eq:bg-log-characterization}
-\end{equation}
-For instance, $\ell(6)=2$, because $4\leq6<8$. The canonical representation of a positive number with $s$ bits has highest nonzero bit of weight $2^{s-1}$. The sum of the remaining bit weights is at most $2^{s-1}-1$, so $2^{s-1}\leq n<2^s$. Comparison with Equation~\eqref{eq:bg-log-characterization} gives
-\begin{equation}
-  |\operatorname{bin}(n)|=\ell(n)+1\qquad(n>0).
-  \label{eq:bg-bin-length}
-\end{equation}
-Since $\operatorname{bin}(0)=\varepsilon$ and $\ell(0)=0$, a uniform estimate is $|\operatorname{bin}(n)|\leq\ell(n)+1$ for all $n\in\mathbb{N}$. The integer logarithm is nondecreasing, and $\ell(2^r)=r$ for every $r\in\mathbb{N}$. Together with Equation~\eqref{eq:bg-power-divisibility}, these facts imply the exponent estimate
-\begin{equation}
-  e=\ell(2^e)\leq\ell(n)
-  \qquad(p\geq2,\ p^e\mid n,\ n>0).
-  \label{eq:bg-exponent-bound}
-\end{equation}
-Only exact discrete inequalities are required; no approximation by real-valued logarithms is used by the formal proof.
+The logarithm is nondecreasing and $\ell(2^e)=e$. These identities permit the length analysis to remain in natural-number arithmetic, including zero exponents.
 
-\subsubsection{Preserving arbitrary words with a sentinel}
-\label{sec:background-sentinel}
-To apply factorization to arbitrary words, the association between words and natural numbers must preserve all their bits. A simple solution consists of appending one high-order $1$ before evaluation. The resulting positive natural number is
-\begin{equation}
-  N(w)=V(w\mathbin{\|}[1])=2^{|w|}+V(w).
-  \label{eq:bg-sentinel-value}
-\end{equation}
-Because $0\leq V(w)\leq2^{|w|}-1$, the number satisfies $2^{|w|}\leq N(w)<2^{|w|+1}$. Hence $N(w)>0$, $\ell(N(w))=|w|$, and $\operatorname{bin}(N(w))=w\mathbin{\|}[1]$. The original word can be recovered by removing the last bit. The empty word is associated with $1$ and is recovered by the same procedure. Figure~\ref{fig:bg-sentinel} illustrates why the additional bit is necessary.
-
-\begin{figure}[htbp]
-  \centering
-  \IfFileExists{figures/binary_sentinel.pdf}{\includegraphics[width=0.94\linewidth]{figures/binary_sentinel.pdf}}{\fbox{\parbox[c][4cm][c]{0.85\linewidth}{\centering Figure placeholder: preservation of binary words by a high-order sentinel.}}}
-  \caption{Without a sentinel, three distinct little-endian words evaluate to the same natural number. Appending a high-order $1$ preserves their lengths in the canonical representations and yields distinct positive numbers.}
-  \Description{Three words, 1, 10 and 100 in little-endian order, all evaluate to 1. Appending a high-order one changes their values to 3, 5 and 9, respectively.}
-  \label{fig:bg-sentinel}
-\end{figure}
-
-The definition used in the implementation is \texttt{wordToNat w := decodeBin (w ++ [true])}. The three properties just established inform the formal correctness and length lemmas in Section~\ref{sec:binary-encoding}. In particular, the sentinel ensures that the exponent estimate in Equation~\eqref{eq:bg-exponent-bound} becomes a bound by the original word length, rather than the length of a potentially shorter canonical representation.
-
-\subsection{Description Methods and Kolmogorov Complexity}
+\subsection{Description methods and Kolmogorov complexity}
 \label{sec:background-complexity}
-
-\subsubsection{Descriptions relative to a fixed method}
-Algorithmic information theory studies the descriptive complexity of finite objects in terms of the lengths of programs that produce them. Its foundations were developed in the work of Solomonoff, Kolmogorov, and Chaitin~\cite{solomonoff1964formal,kolmogorov1965three,chaitin1966length}. In the formulation relevant to this paper, a description is a finite binary word and its interpretation is determined by a fixed deterministic method~\cite{li2019introduction,complexitylib2026}.
-
-For a set of objects $A$, a description method $D$ can be understood extensionally as a partial function
+Algorithmic information theory characterizes the information content of an object through the length of its shortest algorithmic description~\cite{solomonoff1964formal,kolmogorov1965three,chaitin1966length,li2019introduction}. For a fixed deterministic description method $D:\Sigma^*\rightharpoonup A$, the relevant notion is plain descriptive complexity relative to $D$:
 \begin{equation}
-  D:\Sigma^*\rightharpoonup A.
-  \label{eq:bg-description-method}
+ K_D(x)=
+ \begin{cases}
+ \min\{|d|:D(d)\downarrow=x\},&\text{if a description exists},\\
+ \infty,&\text{otherwise}.
+ \end{cases}
+ \label{eq:bg-complexity}
 \end{equation}
-An input description $d$ may produce an object $x$ or fail to produce a result. Determinism means that a given $d$ produces at most one object. Different descriptions may produce the same object; the method need not be injective. The notation $D(d)\downarrow=x$ indicates that the description produces $x$. In the present proof, the output objects are binary words, so $A=\Sigma^*$.
-
-The \emph{plain descriptive complexity} of $x$ relative to $D$ is
+Here $D(d)\downarrow=x$ means that the method produces $x$ from $d$. Complexity measures description length in bits, not execution time. In particular,
 \begin{equation}
-  K_D(x)=\begin{cases}
-    \min\{|d|: D(d)\downarrow=x\},&\text{if such a }d\text{ exists},\\
-    \infty,&\text{otherwise}.
-  \end{cases}
-  \label{eq:bg-complexity}
+ D(d)\downarrow=x\quad\Longrightarrow\quad K_D(x)\le |d|.
+ \label{eq:bg-description-upper}
 \end{equation}
-The subscript is essential: the measure depends on the chosen method. The shortest description need not be unique, although its length is well defined because a nonempty set of natural numbers has a least element. The extended natural numbers $\mathbb{N}_{\infty}=\mathbb{N}\cup\{\infty\}$ allow a single definition to cover objects that have no description. The use of $K_D$ here denotes plain complexity relative to $D$, not the prefix-free complexity often denoted by $K$ in the literature.
+Complexitylib represents methods by a structure with a computation-valued \texttt{run} field, validity by the predicate \texttt{Produces}, and extended complexity by an infimum of valid description lengths in $\mathbb N_\infty=\mathbb N\cup\{\infty\}$~\cite{complexitylib2026}. The infimum of an empty family is infinity. Listings~\ref{lst:bg-description-method}, \ref{lst:bg-extended-complexity}, and~\ref{lst:bg-description-upper} reproduce the library interfaces and explain the upper-bound lemma in Appendix~\ref{app:foundations}.
 
-For example, consider a method that maps the empty description to the word $[1,1,1,1]$ and is otherwise undefined. Relative to this method, $K_D([1,1,1,1])=0$, whereas all other output words have infinite complexity. For the identity method $I(d)=d$, every binary word has exactly one description, itself, so $K_I(w)=|w|$. These examples show that visual irregularity of a word does not determine its complexity, and that no uniform verbatim-description upper bound is valid for arbitrary methods. They also illustrate why the description method cannot be chosen after the supposedly incompressible word has been selected.
-
-\subsubsection{Representation in Complexitylib}
-Complexitylib, hosted in the CSLib Frontier repository, supplies the abstraction used in the formalization. The following declarations are taken from its pinned Kolmogorov complexity module~\cite{complexitylib2026}; namespace, variable and documentation declarations have been omitted for brevity.
-
-\begin{lstlisting}[style=leanreport,caption={Description methods and the production predicate in Complexitylib.},label={lst:bg-description-method},float=htbp]
-structure DescriptionMethod (α : Type*) where
-  run : List Bool → Computation α
-
-def Produces (p : List Bool) (x : α) : Prop :=
-  x ∈ M.run p
-\end{lstlisting}
-
-In this listing, \texttt{M : DescriptionMethod $\alpha$} is a fixed method and $\alpha$ is its output type. The field \texttt{run} takes a binary description and returns a \texttt{Computation}, which may terminate with an object or produce no result. Membership in that computation is the library's expression of eventual production. The predicate \texttt{Produces} has type \texttt{Prop}: it is a proposition asserting that a particular description produces a particular object, not a Boolean test of termination.
-
-The library defines extended descriptive complexity as the infimum of the lengths of all valid descriptions:
-
-\begin{lstlisting}[style=leanreport,caption={Definition of extended descriptive complexity in Complexitylib.},label={lst:bg-extended-complexity},float=htbp]
-noncomputable def ecomplexity (x : α) : ℕ∞ :=
-  ⨅ (p : List Bool) (_ : M.Produces p x), (p.length : ℕ∞)
-\end{lstlisting}
-
-The notation $\bigsqcap$ in the displayed Lean definition denotes an indexed infimum (greatest lower bound), not a conjunction of propositions. In this setting the infimum ranges over the lengths of descriptions together with proofs that they produce the required object. When no such description exists, the infimum is the top element $\infty$. The type \texttt{ENat}, written \texttt{$\mathbb{N}_{\infty}$}, therefore captures the convention in Equation~\eqref{eq:bg-complexity}. The keyword \texttt{noncomputable} indicates that the definition is not provided as an executable general procedure for computing minimal complexity. The proof uses inequalities about it rather than evaluating it on particular words.
-
-\subsubsection{Upper bounds from valid descriptions}
-It is not necessary to identify a shortest description in order to bound complexity from above. If a particular description $d$ is known to produce $x$, the set minimized in Equation~\eqref{eq:bg-complexity} contains $|d|$, and therefore
-\begin{equation}
-  D(d)\downarrow=x\quad\Longrightarrow\quad K_D(x)\leq|d|.
-  \label{eq:bg-description-upper}
-\end{equation}
-This property is provided by Complexitylib as follows.
-
-\begin{lstlisting}[style=leanreport,caption={Complexity upper bound supplied by a valid description.},label={lst:bg-description-upper}]
-theorem ecomplexity_le_length (h : M.Produces p x) :
-    M.ecomplexity x ≤ p.length :=
-  iInf₂_le p h
-\end{lstlisting}
-
-The hypothesis \texttt{h} witnesses the validity of the description \texttt{p}. The library lemma \texttt{iInf}\ensuremath{_{2}}\texttt{\_le} bounds an indexed infimum by an element of its indexing family. The natural-number length on the right-hand side is coerced to the extended natural numbers. In the final proof, the corresponding finite description will be obtained by encoding the exponents of a prime factorization; its correctness proof is what supplies the hypothesis of this upper-bound theorem.
-
-\subsection{The Incompressibility Principle}
+\subsection{The incompressibility principle}
 \label{sec:background-incompressibility}
-
-\subsubsection{Counting descriptions and words}
-For a fixed method $D$, a word $w$ of length $L$ is called incompressible at its own length when $K_D(w)\geq L$. This means precisely that no description shorter than $L$ produces $w$ under $D$. A description of length equal to $L$ is permitted, and a word without any description also satisfies the inequality. The definition does not require that the word appear random to a human observer.
-
-Each position of a length-$L$ binary word admits two choices. Since the positions can be chosen independently, there are exactly
-\begin{equation}
-  |\Sigma^L|=2^L
-  \label{eq:bg-word-count}
-\end{equation}
-words of length $L$. On the other hand, the set $B_{<L}$ of all binary descriptions of length strictly smaller than $L$ has cardinality
-\begin{equation}
-  |B_{<L}|=\sum_{j=0}^{L-1}2^j=2^L-1.
-  \label{eq:bg-description-count}
-\end{equation}
-The sum includes the empty description, whose length is zero. When $L=0$, the sum is empty and its value is $0=2^0-1$. The identity follows by induction: increasing $L$ by one adds exactly $2^L$ descriptions, giving $(2^L-1)+2^L=2^{L+1}-1$. Figure~\ref{fig:bg-counting} illustrates the strict cardinality gap for $L=3$.
-
+There are $2^L$ words of length $L$ and only $\sum_{j=0}^{L-1}2^j=2^L-1$ descriptions strictly shorter than $L$. The equality also holds for $L=0$, using an empty sum. Each description produces at most one object, so the pigeonhole principle implies that at least one word of length $L$ has no shorter description under any fixed deterministic method. Figure~\ref{fig:bg-counting} illustrates the discrepancy for $L=3$.
 \begin{figure}[htbp]
   \centering
   \IfFileExists{figures/incompressibility_counting.pdf}{\includegraphics[width=0.94\linewidth]{figures/incompressibility_counting.pdf}}{\fbox{\parbox[c][5cm][c]{0.85\linewidth}{\centering Figure placeholder: counting short descriptions and length-three words.}}}
@@ -253,25 +66,12 @@ The sum includes the empty description, whose length is zero. When $L=0$, the su
   \label{fig:bg-counting}
 \end{figure}
 
-\subsubsection{Existence of an incompressible word}
-\label{sec:background-incompressibility-proof}
-\noindent\textbf{Proposition (Incompressibility principle).} For every deterministic description method $D$ with binary-word outputs and every $L\in\mathbb{N}$, there exists a word $w\in\Sigma^*$ such that
+Therefore
 \begin{equation}
-  |w|=L\qquad\text{and}\qquad L\leq K_D(w).
-  \label{eq:bg-incompressibility}
+ \exists w\in\Sigma^*,\qquad |w|=L\ \land\ L\le K_D(w).
+ \label{eq:bg-incompressibility}
 \end{equation}
-\begin{proof}
-Fix $D$ and $L$. Consider the subset $T$ of $\Sigma^L$ consisting of words produced by some description of length strictly below $L$. Every element of $B_{<L}$ produces at most one object, and some descriptions may fail to produce an object or may produce one of a different length. Consequently, the number of distinct length-$L$ words produced by these descriptions cannot exceed $|B_{<L}|$. By Equations~\eqref{eq:bg-word-count} and~\eqref{eq:bg-description-count},
-\begin{equation*}
-  |T|\leq |B_{<L}|=2^L-1<2^L=|\Sigma^L|.
-\end{equation*}
-Thus $T$ is a proper subset of $\Sigma^L$. There exists $w\in\Sigma^L\setminus T$, so no shorter description produces it. By the definition of extended descriptive complexity, $K_D(w)\geq L$, including the possibility that $K_D(w)=\infty$.
-\end{proof}
-
-This argument is a direct application of the pigeonhole principle~\cite{li2019introduction,schoning1998gems}. It establishes existence without constructing a particular incompressible word or deciding whether a given word has a shorter description. It also requires neither surjectivity nor injectivity of the description method. The sole relevant constraint is that one description cannot produce two distinct objects.
-
-A useful generalization is that fewer than $2^r$ objects can have complexity below $r$, since all such objects must be covered by descriptions shorter than $r$. Complexitylib formalizes this cardinality estimate and derives the existence theorem for sets containing at least $2^r$ objects. Its specialization to length-$L$ words uses the exact cardinality in Equation~\eqref{eq:bg-word-count}~\cite{complexitylib2026}. The project exposes the specialization in \texttt{Basic.lean}:
-
+The statement guarantees existence rather than identifying a particular word. Complexitylib supplies the counting result, specialized in the project as follows.
 \begin{lstlisting}[style=leanreport,caption={Existence of incompressible words in the project.},label={lst:bg-incompressible}]
 theorem exists_incompressible_word
     (M : DescriptionMethod BinWord) (m : ℕ) :
@@ -280,49 +80,11 @@ theorem exists_incompressible_word
   M.exists_length_eq_le_ecomplexity m
 \end{lstlisting}
 
-The declaration takes the method \texttt{M} and a natural number \texttt{m} as parameters. The existential proposition asserts that there is a word satisfying both the length equality and the complexity lower bound. The conjunction \texttt{$\land$} records the two properties of the same witness. The expression \texttt{(m : $\mathbb{N}_{\infty}$)} explicitly embeds the natural number into the extended natural numbers, so the comparison is well typed. The body applies the library's existence theorem to the given method and length. This is a reuse of a verified counting result, not an unproved assumption of incompressibility.
+The existential conclusion includes a length equality and a lower bound in the extended naturals. The incompressibility method uses these facts to derive a contradiction if the same method admits a shorter description of every word of that length. The method must be fixed before the word is chosen.
 
-\subsubsection{From the principle to a proof method}
-Suppose that, for a fixed method $D$, an encoding $E$ maps each word of length $L$ to a valid description for that method and satisfies $|E(w)|<L$ for every such word. The correctness condition is $D(E(w))\downarrow=w$. By Equation~\eqref{eq:bg-description-upper}, $K_D(w)\leq|E(w)|<L$ for all length-$L$ words. This contradicts Equation~\eqref{eq:bg-incompressibility}, which guarantees at least one word for which $L\leq K_D(w)$. In short,
-\begin{equation}
-  L\leq K_D(w)\leq|E(w)|<L.
-  \label{eq:bg-incompressibility-contradiction}
-\end{equation}
-The incompressibility method consists in deriving such a contradiction from a mathematical assumption or, more generally, deriving restrictions from the impossibility of an excessively short description. In the present work, the assumption is the finitude of the set of primes. The factorization of the positive natural number associated with a word supplies a candidate description; its validity and length must then be proved.
-
-\subsection{Self-Terminating Codes and Recoverable Descriptions}
+\subsection{Self-terminating codes and universality}
 \label{sec:background-self-terminating}
+A concatenation of canonical representations need not reveal their boundaries. For example, in little-endian order, $\operatorname{bin}(1)\mathbin{\|}\operatorname{bin}(2)=101=\operatorname{bin}(5)\mathbin{\|}\operatorname{bin}(0)$. Even knowing the number of entries does not resolve the ambiguity. A self-terminating code permits a decoder to recover an individual word and locate the beginning of the remaining tape. A prefix-free family has no codeword that is a proper prefix of another. The project verifies the stronger suffix-preserving round-trip property of its elementary code; it does not require the whole description method to be prefix-free.
 
-Encoding several natural numbers as a single binary word raises a structural problem. Canonical binary representations do not by themselves indicate where one number ends and the next begins. For example, the little-endian concatenation $[1]\mathbin{\|}[0,1]$ represents the exponent pair $(1,2)$, whereas $[1,0,1]\mathbin{\|}\varepsilon$ represents $(5,0)$. Both yield the tape $[1,0,1]$. Even knowing that the description contains two exponents is therefore insufficient to reconstruct them by naive concatenation.
-
-A binary code is prefix-free when no distinct codeword is a prefix of another codeword~\cite{cover2006elements}. The elementary self-terminating code used in this work makes boundaries explicit with control bits. For any word $w=[b_0,\ldots,b_{s-1}]$, define
-\begin{equation}
-  \operatorname{bar}(w)=[0,b_0,0,b_1,\ldots,0,b_{s-1},1].
-  \label{eq:bg-bar}
-\end{equation}
-Each $0$ in a control position indicates that one data bit follows, and $1$ in a control position marks the end of the codeword. Thus a data bit equal to $1$ does not terminate the code. The empty word has code $[1]$. The code of a word of length $s$ consists of $s$ pairs and one final control bit, giving $|\operatorname{bar}(w)|=2s+1$.
-
-For example, the exponent list $(1,2,0)$ has little-endian representations $[1]$, $[0,1]$, and $\varepsilon$. After applying the code separately, their concatenated description is
-\begin{equation*}
-  \underbrace{011}_{1}\ \underbrace{00011}_{2}\ \underbrace{1}_{0}.
-\end{equation*}
-A decoder reads control positions, consumes a data bit after each continuation flag, stops at the first stop flag in a control position, and preserves the remaining suffix for decoding the next exponent. In the project, this behavior is captured by the identity
-\begin{equation}
-  \operatorname{decodeBar}(\operatorname{bar}(w)\mathbin{\|}v)
-   =\operatorname{some}(w,v).
-  \label{eq:bg-bar-correctness}
-\end{equation}
-Here $\operatorname{some}(w,v)$ denotes a successful parsing result, distinguishing it from failure. The arbitrary suffix $v$ is essential: it permits repeated parsing without losing the unprocessed part of a description. Moreover, if $\operatorname{bar}(u)\mathbin{\|}v=\operatorname{bar}(w)\mathbin{\|}z$, applying the decoder to both sides and using Equation~\eqref{eq:bg-bar-correctness} yields $u=w$ and $v=z$. In particular, two distinct codewords cannot be prefixes of one another. The recursive implementation and the proof of this round-trip property are presented in Section~\ref{sec:binary-encoding}.
-
-This prefix-free property is a feature of the elementary code used to delimit exponents, not a restriction imposed on all descriptions accepted by Complexitylib. The incompressibility argument still counts all binary descriptions of lengths below $L$ and uses plain descriptive complexity.
-
-\subsection{Relative Complexity and Universal Description Methods}
 \label{sec:background-universality}
-
-In the classical theory of Kolmogorov complexity, an optimal universal description method $U$ is chosen among effective description methods. The invariance theorem states, in its standard plain-complexity formulation, that for each partial computable description method $D$ there is a constant $c_D$ independent of the output object $x$ such that $K_U(x)\leq K_D(x)+c_D$~\cite{li2019introduction}. The constant accounts for the fixed cost of simulating $D$ within $U$. This theorem explains why choosing a different optimal method changes complexity by at most a method-dependent additive constant.
-
-The proof developed here does not require this simulation. Instead, it uses the incompressibility principle directly for the fixed description method constructed from the hypothetical finite list of all primes. The order of quantifiers matters: for every fixed $D$ and length $L$, an appropriate incompressible word exists. The statement does not assert the existence of one word that is incompressible relative to every conceivable method. For example, a method that outputs a specified word on empty input can assign that word complexity zero.
-
-Under the finitude assumption, the list of primes is fixed as part of the decoder, and the same decoder is used for the complexity lower bound and for the factorization-based upper bound. No bits for transmitting that list and no universal-machine simulation constant are included in the description length, because complexity is measured relative to this very method. The counting argument applies to the resulting decoder directly, whether or not it is universal. Consequently, the formalization does not establish the invariance theorem, invoke a particular universal machine, or make claims about the time required for factorization and reconstruction.
-
-The preceding definitions establish the mathematical and computational vocabulary needed for Section~\ref{sec:informal-proof}. In particular, the sentinel preserves arbitrary words, the factorization identity permits arithmetic reconstruction, the self-terminating code permits recovery of a sequence of exponents, and the incompressibility principle rules out a valid uniformly shorter description scheme. The next section combines these ingredients into a single contradiction argument before examining its detailed formal realization in Lean.
+The invariance theorem for a universal method $U$ provides $K_U(x)\le K_D(x)+c_D$ for computable methods simulated by $U$, with $c_D$ independent of $x$~\cite{li2019introduction}. Here both inequalities concern the same factorization-based method, so neither universality nor an additive simulation constant is required.

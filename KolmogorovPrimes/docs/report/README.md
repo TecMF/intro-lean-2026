@@ -1,26 +1,17 @@
 # Report
 
-The report now contains all nine sections of the revised scope: the infinitude of primes via Kolmogorov complexity and incompressibility. The mathematical Lean sources remain unchanged.
+The submission version has five main sections, followed by references and five numbered appendices. The extended nine-section study version is preserved at commit aa4917e639fdbb4c2ff3d06ce8c7d5b0d282db09 (and in Git history).
 
-- main.tex: document assembly.
-- sections/: Introduction, Theoretical Foundations, mathematical proof, formalization methodology, binary representation, prime description, formal proof, verification and conclusion.
-- config/: local ACM class, bibliography style and shared Lean listings configuration.
-- references/refs.bib: bibliography, including the pinned proof source.
-- figures/: existing graphics and new native LaTeX diagrams (proof flow, self-terminating code, exponent encoding, growth induction and dependency audit).
+- main.tex assembles the main article and appendices.
+- sections/ contains the five main sections.
+- appendices/ contains auxiliary Lean listings and their explanations.
+- references/refs.bib includes the cited literature and the new methodological research direction.
+- figures/ retains the original illustrations.
 
-Compile from this directory:
+Build from this directory:
 
-```sh
-latexmk -pdf main.tex
-```
+    latexmk -pdf main.tex
 
-Or use:
+Alternatively run pdflatex, bibtex, pdflatex, pdflatex. The log reports REPORT-MAIN-PAGES after the references and before the appendices, so that the length of the submission can be measured separately. The appendices start on a new page.
 
-```sh
-pdflatex -interaction=nonstopmode -halt-on-error main.tex
-bibtex main
-pdflatex -interaction=nonstopmode -halt-on-error main.tex
-pdflatex -interaction=nonstopmode -halt-on-error main.tex
-```
-
-The local class path can cause a harmless class-name warning. The previously tracked main.pdf must be regenerated to reflect the complete draft. Old figures are retained for history but are not referenced by the revised report. All new diagrams use native LaTeX so they require no separate conversion. The report records the observed successful Lean compilation and dependency audit; it does not report a new Lean execution after the report-only edits.
+The Lean mathematical sources, audit, and presentation are unchanged. The outdated tracked PDF was removed from the current tree; it remains available in Git history. Compile main.tex to obtain the current version.

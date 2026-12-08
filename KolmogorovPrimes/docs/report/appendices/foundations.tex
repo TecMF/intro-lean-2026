@@ -1,0 +1,40 @@
+\appendixpart{Foundational Declarations and Library Interfaces}{app:foundations}
+\subsubsection*{Binary representations}
+\begin{lstlisting}[style=leanreport,caption={Representation of binary words.},label={lst:bg-binword}]
+abbrev BinWord := List Bool
+\end{lstlisting}
+\begin{lstlisting}[style=leanreport,caption={Canonical binary encoding and evaluation of arbitrary little-endian words.},label={lst:bg-binary-definitions}]
+def bin (n : ℕ) : BinWord :=
+  Nat.bits n
+
+def decodeBin : BinWord → ℕ
+  | [] => 0
+  | b :: bs => Nat.bit b (decodeBin bs)
+\end{lstlisting}
+The alias \texttt{BinWord} permits ordinary Boolean-list operations. The function \texttt{Nat.bits} provides a canonical little-endian representation, while the recursive evaluator interprets a head bit and a tail of value $k$ as $2k+b$. The empty list evaluates to zero. The inverse initially holds only for canonical encodings; the sentinel construction extends recoverability to arbitrary words.
+
+\subsubsection*{Factorization exponents}
+\begin{lstlisting}[style=leanreport,caption={Extraction of factorization exponents in the project.},label={lst:bg-extract}]
+def extractExponents (ps : List ℕ) (n : ℕ) : List ℕ :=
+  ps.map (fun p => n.factorization p)
+\end{lstlisting}
+The map preserves the order of \texttt{ps}, evaluating the finitely supported factorization function of $n$ at each entry. Exponents equal to zero are retained. Thus the output list has exactly the same length as the fixed enumeration.
+
+\subsubsection*{Description methods and extended complexity}
+\begin{lstlisting}[style=leanreport,caption={Description methods and the production predicate in Complexitylib.},label={lst:bg-description-method},float=htbp]
+structure DescriptionMethod (α : Type*) where
+  run : List Bool → Computation α
+
+def Produces (p : List Bool) (x : α) : Prop :=
+  x ∈ M.run p
+\end{lstlisting}
+\begin{lstlisting}[style=leanreport,caption={Definition of extended descriptive complexity in Complexitylib.},label={lst:bg-extended-complexity},float=htbp]
+noncomputable def ecomplexity (x : α) : ℕ∞ :=
+  ⨅ (p : List Bool) (_ : M.Produces p x), (p.length : ℕ∞)
+\end{lstlisting}
+\begin{lstlisting}[style=leanreport,caption={Complexity upper bound supplied by a valid description.},label={lst:bg-description-upper}]
+theorem ecomplexity_le_length (h : M.Produces p x) :
+    M.ecomplexity x ≤ p.length :=
+  iInf₂_le p h
+\end{lstlisting}
+The field \texttt{run} returns an abstract computation; \texttt{Produces} asserts that it produces the given object. The infimum ranges over all descriptions and proofs of validity, with lengths embedded in the extended naturals. The lemma \texttt{iInf₂\_le} supplies an upper bound from a single valid member of the infimum family. The counting theorem specialized to \texttt{BinWord} is shown in Listing~\ref{lst:bg-incompressible}.

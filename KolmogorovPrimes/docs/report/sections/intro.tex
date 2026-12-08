@@ -1,7 +1,3 @@
-% Replace the existing title, author block, abstract, keywords, maketitle,
-% and Introduction section with the contents of this file.
-% Keep the preamble and \begin{document} from main.tex.
-
 \title[Infinitude of Primes via Kolmogorov Complexity]{Formalizing the Infinitude of Primes via Kolmogorov Complexity: An Incompressibility-Based Proof in Lean 4}
 
 \author{Gabriel Resende Machado}
@@ -24,73 +20,10 @@ The incompressibility method uses the descriptive complexity of finite objects t
 % =========================================================================
 \section{Introduction}
 \label{sec:introduction}
+The infinitude of prime numbers is a classical result of elementary number theory. Euclid's argument is already formalized in Mathlib~\cite{hardy2008introduction,mathlibPrimeInfinite2026}. An alternative demonstration, presented in Exercise~9.1 of Sch\"oning and Pruim~\cite{schoning1998gems}, connects this result with algorithmic information theory: if only finitely many primes existed, their factorization exponents would furnish a short description of every sufficiently long binary word, contradicting incompressibility.
 
-The infinitude of prime numbers is a fundamental theorem of elementary number theory. It asserts that no finite set of prime numbers contains every prime. The classical proof attributed to Euclid establishes this result by considering the product of a finite collection of primes plus one and showing that the resulting integer has a prime divisor outside the original collection~\cite{hardy2008introduction}. Although the theorem has been known since antiquity, alternative proofs remain relevant because they expose relationships between mathematical concepts that are not necessarily apparent in the original argument. In particular, algorithmic information theory provides a proof that connects the arithmetic structure of natural numbers to the amount of information required to describe them~\cite{schoning1998gems,li2019introduction}.
+Translating this argument into a mechanically checked proof requires more than formalizing its final contradiction. Arbitrary words must be recoverable from their associated numbers, concatenated exponent codes must be decodable without ambiguity, and an explicit description-length bound must yield strict compression. Furthermore, the lower and upper complexity bounds must refer to the same fixed description method. The problem addressed here is to discharge these obligations in Lean 4 without relying on the identified existing Mathlib infinitude theorems.
 
-This connection is established through the \emph{incompressibility method}, a technique grounded in Kolmogorov complexity. Rather than measuring the information content of an object solely by the length of its representation, Kolmogorov complexity considers the length of a shortest description capable of reconstructing that object relative to a specified description method. A fundamental consequence of this definition is that, for any fixed deterministic description method and any length $L$, at least one binary word of length $L$ cannot be described using fewer than $L$ bits. Indeed, there are $2^L$ words of length $L$, but only $2^L-1$ binary descriptions of smaller length. Since each description can produce at most one object, there cannot be a shorter description for every such word. This counting argument is the basis of the incompressibility principle~\cite{li2019introduction}.
+The objective is to formalize the complete alternative proof through verified functional representations, arithmetic reconstruction, exact length estimates, and the relative incompressibility principle. Its mathematical justification is the connection between prime factorization and descriptive complexity; its computational justification is the verification of recursive functions and their composition in a dependent type-theoretic framework~\cite{moura2021lean,mathlib2020}. A supplementary dependency audit addresses the methodological distinction between verifying a proposition and verifying a particular argument for it. The contribution is a mechanically checked construction, not a new result about prime distribution.
 
-The relevance of this principle to number theory follows from the fundamental theorem of arithmetic. Suppose, for the sake of contradiction, that the set of primes is finite and can be enumerated as $P=\{p_1,\ldots,p_k\}$. Every positive natural number $n$ can then be represented as
-\begin{equation}
-    n=\prod_{i=1}^{k}p_i^{e_i},
-    \label{eq:intro-factorization}
-\end{equation}
-where $e_i$ is the exponent of $p_i$ in the factorization of $n$. Once the enumeration is fixed, the number can be reconstructed from the exponents alone. For example, given the primes $2$, $3$, and $5$ in that order, the exponent list $(3,2,1)$ represents $2^3\cdot 3^2\cdot 5=360$. The argument in Exercise~9.1 of Sch\"oning and Pruim~\cite{schoning1998gems} exploits this alternative form of representation: if there were only finitely many primes, the information needed to specify their factorization exponents would eventually be smaller than the length of the binary word being described. Consequently, the assumption of finitude would contradict the existence of incompressible words.
-
-\subsection{Problem Statement and Motivation}
-\label{sec:intro-motivation}
-
-Although the underlying argument is elementary, its translation into a formal proof requires more than expressing its concluding contradiction in the language of a theorem prover. The informal proof relies on a sequence of representations, encoding operations, arithmetic identities, and length estimates whose correctness must be made explicit. In particular, an encoding that yields a short binary description is insufficient unless a corresponding decoder is shown to recover the original object. The formalization problem addressed in this work is therefore to construct and verify the entire chain of reasoning connecting prime factorization to the incompressibility principle.
-
-Several concrete obligations arise from this problem. First, arbitrary binary words must be associated with positive natural numbers without losing information. Canonical binary representations discard redundant high-order zero bits, which means that converting an arbitrary word into a natural number and back does not necessarily recover the original word. Second, the binary representations of the factorization exponents must be concatenated in a way that permits their unambiguous separation. Third, the arithmetic reconstruction must recover the associated natural number, including cases in which some exponents are zero. Finally, the encoded length must be bounded by exact inequalities over natural numbers, and the existence of a length at which this bound yields genuine compression must be demonstrated.
-
-A further obligation concerns the relationship between incompressibility and the description method. A word that is incompressible relative to one method need not be incompressible relative to another. Thus, the method used to construct factorization-based descriptions must be fixed before the incompressible word is selected. The existence of that word and the validity of its alternative description must be established relative to the same method. The present formalization uses this relative formulation directly, avoiding the need to assume a universal description method or invoke the invariance theorem to account for an additive simulation constant.
-
-These obligations motivate the following research question: \emph{How can the proof of the infinitude of primes based on the incompressibility method be expressed in Lean~4 as a mechanically verified argument, with explicit guarantees of reconstruction correctness and description length, without relying on the existing infinitude-of-primes theorems identified in the mathematical library?}
-
-\subsection{Justification}
-\label{sec:intro-justification}
-
-The relevance of the work lies primarily in the formalization of the proof technique rather than in the novelty of the mathematical theorem. From a mathematical perspective, the argument illustrates how a combinatorial limitation on binary descriptions can entail an arithmetic result concerning prime numbers. Making this relationship explicit provides a detailed account of the role of information preservation, unique decoding, and growth inequalities in the incompressibility method.
-
-From a computational perspective, Lean~4 provides an environment in which functional programs and proofs of their properties can be expressed within a common type-theoretic framework~\cite{moura2021lean}. The formalization makes use of two complementary libraries: Mathlib provides natural-number arithmetic, finite sets, binary representations, prime factorization, and integer logarithms~\cite{mathlib2020}; Complexitylib, hosted in the CSLib Frontier repository, supplies the abstraction of description methods, extended natural-number complexity, and the incompressibility theorem~\cite{complexitylib2026}. The integration of these components requires explicit definitions and correctness proofs connecting the arithmetic and descriptive representations. It also provides a concrete application of recursive functions, structural induction, arithmetic reasoning, and theorem reuse.
-
-From a methodological perspective, the availability of an existing proof of the infinitude of primes in Mathlib~\cite{mathlibPrimeInfinite2026} raises an important question about the dependencies of an alternative formalization. The mere acceptance of the final theorem by Lean does not establish that the intended information-theoretic argument is independent of the existing proof. Consequently, the work includes an automated inspection of the transitive dependencies of the elaborated proof, checking the absence of specified infinitude-of-primes declarations, the presence of the intended arithmetic and incompressibility results, and the axioms used. This inspection provides additional evidence about the proof's construction, within the limits of the dependency checks implemented.
-
-\subsection{Objective and Contributions}
-\label{sec:intro-contributions}
-
-The general objective of this work is to formalize, in Lean~4, a demonstration of the infinitude of prime numbers using the incompressibility method grounded in Kolmogorov complexity. To achieve this objective, the formalization constructs the necessary representations and description method, establishes their correctness and length properties, and derives the final contradiction from the hypothesis that the set of prime numbers is finite.
-
-The specific objectives, realized as components of the formalization, are as follows:
-\begin{enumerate}
-    \item Establish an information-preserving association between arbitrary binary words and positive natural numbers, together with its binary-length and logarithmic properties.
-    \item Define a self-terminating encoding and its decoder, proving the exact encoding length and recovery of the original word and any unconsumed suffix.
-    \item Formalize the extraction, encoding, decoding, and arithmetic reconstruction of prime factorization exponents, and instantiate the resulting decoder as a fixed description method in Complexitylib.
-    \item Derive a uniform upper bound on the length of the resulting descriptions and explicitly construct a sufficiently large word length for which that bound is strictly smaller than the original length.
-    \item Integrate the preceding results into a formal proof of the infinitude of primes, and audit the dependencies and axioms of the resulting theorem.
-\end{enumerate}
-
-Figure~\ref{fig:formalization-architecture} presents the organization of the implementation. The mathematical modules establish the binary and complexity foundations, the verified coding operations, and the number-theoretic argument. The dependency audit constitutes a separate verification stage and is not used as a premise of the mathematical proof.
-
-\begin{figure}[htbp]
-  \centering
-  \IfFileExists{figures/formalization_architecture.png}{%
-    \includegraphics[width=0.75\linewidth]{figures/formalization_architecture.png}%
-  }{%
-    \fbox{\parbox[c][5cm][c]{0.75\linewidth}{\centering
-      \textbf{Figure placeholder}\\[0.5em]
-      Architecture of the formalization and dependency audit.}}
-  }
-  \caption{Organization of the Lean formalization. Mathlib provides arithmetic foundations, and Complexitylib provides the description-method abstraction and incompressibility theorem. The mathematical modules connect these foundations to the final proof; the audit module subsequently inspects its dependencies. Arrows point from a prerequisite to a dependent module; the dashed arrow denotes the separate audit stage.}
-  \Description{Mathlib and Complexitylib supply the binary representation and incompressibility foundations in Basic.lean. Basic.lean supports SelfTerminatingCode.lean and InfinitudePrimes.lean. Mathlib also supplies arithmetic and list results directly to those modules. SelfTerminatingCode.lean supports InfinitudePrimes.lean, which is inspected by DependencyAudit.lean.}
-  \label{fig:formalization-architecture}
-\end{figure}
-
-The resulting theorem is stated without additional hypotheses concerning incompressibility, reconstruction correctness, or description-length growth, and its proof has been accepted by Lean. In the audited execution, 9,170 reachable declarations were inspected, none of the specified Mathlib infinitude-of-primes declarations was found, and the reported axioms were \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. No dependency on \texttt{sorryAx} was reported. These results delimit the contribution of the work: a verified alternative proof and a reproducible dependency check, rather than a new theorem about prime distribution or a claim of absolute logical independence.
-
-\subsection{Organization of the Paper}
-\label{sec:intro-organization}
-
-The remainder of the paper is organized as follows. Section~\ref{sec:background} introduces the theoretical foundations, including elementary number theory, binary words, description methods, Kolmogorov complexity, and the incompressibility principle. Section~\ref{sec:informal-proof} develops the mathematical proof independently of Lean, establishing the role of prime factorization, recoverable descriptions, and the contradiction with incompressibility. Section~\ref{sec:methodology} describes the formalization environment, the libraries employed, and the organization of the implementation. Section~\ref{sec:binary-encoding} examines the binary representation, sentinel construction, self-terminating encoding, and their correctness proofs. Section~\ref{sec:prime-description} presents the extraction and reconstruction of factorization exponents and the construction of the description method. Section~\ref{sec:results} develops the description-length estimates, proves the existence of a sufficiently large word length, and presents the final theorem in Lean. Section~\ref{sec:verification} discusses the mechanical verification, the dependency audit, the axioms identified, and the limitations of the approach. Finally, Section~\ref{sec:conclusion} summarizes the contributions and discusses possible extensions of the formalization.
-
-% Continue with Section 2 (Theoretical Foundations) in main.tex.
+Section~\ref{sec:background} introduces the required theoretical concepts. Section~\ref{sec:methodology} develops the mathematical argument alongside the Lean implementation, from representation to the final contradiction. Section~\ref{sec:verification} reports mechanical verification and dependency inspection. Section~\ref{sec:conclusion} summarizes the achievements and future directions. The appendices provide the auxiliary Lean declarations and their explanations.

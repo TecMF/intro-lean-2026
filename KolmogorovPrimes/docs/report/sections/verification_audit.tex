@@ -1,151 +1,28 @@
-\section{Verification and Dependency Audit}
+\section{Verification Audit}
 \label{sec:verification}
-
-Acceptance of a proof by Lean establishes that its term has the specified proposition as its type in the given environment. For an alternative proof of a theorem already available in a mathematical library, a second question arises: whether the term actually depends on the existing proof. This section reports both the mechanical build and the supplementary dependency audit. The audit is an elaboration-time metaprogram and is not used to establish the mathematical proposition itself.
-
-\subsection{Mechanical verification}
-The proof and audit were validated in the environment specified in Table~\ref{tab:environment}, using the source revision identified by commit \texttt{a351a369db60013d23fabff4850ac088aa272a9d}~\cite{kolmogorovPrimesSource2026}. From the project directory containing \texttt{lakefile.toml}, the commands used were:
+The mathematical theorem and its supplementary audit were validated in the pinned environment of Table~\ref{tab:environment}, at the source revision cited in~\cite{kolmogorovPrimesSource2026}. The following commands succeeded:
 \begin{verbatim}
 lake build KolmogorovPrimes.InfinitudePrimes
 lake env lean KolmogorovPrimes/DependencyAudit.lean
 lake build
 \end{verbatim}
-The first command checks the mathematical module separately from the audit. The second explicitly elaborates the audit file. The third builds the root library and executable, including the audit as a dependency of the root module. The mathematical build completed successfully with 2,711 jobs and the full build completed successfully with 4,068 jobs. These are Lake job counts from that execution, not counts of lemmas or a measure of proof complexity. Warnings concerning the module system were emitted, but no build error was reported.
+The mathematical and complete builds reported 2,711 and 4,068 Lake jobs, respectively. These counts are not numbers of theorems.
 
-\subsection{Why an additional dependency check is necessary}
-Mathlib already contains the theorem \texttt{Nat.exists\_infinite\_primes}, whose proof uses an argument in the style of Euclid based on a prime divisor of $n!+1$~\cite{mathlibPrimeInfinite2026}. Related declarations express the same infinitude through unboundedness or infinitude of sets. Using those results to prove the target would be logically legitimate in Lean, but would not establish that the intended information-theoretic construction supplies an alternative proof.
-
-Importing a module containing such a theorem is distinct from using that theorem in a proof term. A search for its name in the local source is also insufficient: tactics can synthesize terms using declarations that themselves have further dependencies. For this reason, the audit examines reachable declarations in the elaborated environment.
-
-\subsection{Traversal of the declaration graph}
-The audit represents each declaration by its name. For each visited declaration it collects names occurring in its type and available body, including opaque bodies, and also accounts for the associated inductive declarations and recursor rules. The relevant extraction procedure is shown in Listing~\ref{lst:audit-direct}.
-
-\begin{lstlisting}[style=leanreport,caption={Extraction of direct declaration dependencies.},label={lst:audit-direct}]
-private def directDependencies (info : ConstantInfo) : List Name :=
-  let typeDeps := info.type.getUsedConstants.toList
-  let valueDeps :=
-    match info.value? (allowOpaque := true) with
-    | some value => value.getUsedConstants.toList
-    | none => []
-  let extraDeps :=
-    match info with
-    | .inductInfo val => val.all ++ val.ctors
-    | .recInfo val =>
-      val.all ++ val.rules.flatMap (fun rule =>
-        rule.ctor :: rule.rhs.getUsedConstants.toList)
-    | _ => []
-  typeDeps ++ valueDeps ++ extraDeps
-\end{lstlisting}
-
-The function \texttt{getUsedConstants} returns the constant names referenced by an expression. The \texttt{value?} operation retrieves a body when one is available, allowing opaque bodies to be included. Inductive and recursor declarations require additional treatment because their associated constructors and reduction rules are not represented solely by ordinary definition bodies. Combining these sources yields the pending names to be inspected.
-
-\begin{lstlisting}[style=leanreport,caption={Traversal of reachable declarations with explicit error handling.},label={lst:audit-traverse}]
-private partial def collectDependencies
-    (env : Lean.Kernel.Environment)
-    (todo : List Name)
-    (seen : Std.HashSet Name) : Except String (Std.HashSet Name) := do
-  match todo with
-  | [] => return seen
-  | name :: rest =>
-    if seen.contains name then
-      collectDependencies env rest seen
-    else
-      match env.find? name with
-      | none => throw s!"Cannot inspect declaration: {name}"
-      | some info =>
-        if let .axiomInfo _ := info then
-          unless allowedAxioms.contains name do
-            throw s!"Unexpected axiom or unavailable proof body: {name}"
-        collectDependencies env
-          (directDependencies info ++ rest) (seen.insert name)
-\end{lstlisting}
-
-The pending list \texttt{todo} initially contains the target name. The set \texttt{seen} prevents repeated visits and avoids revisiting cycles among associated inductive declarations and recursors. If the pending list is empty, the function returns the visited set. If a name has already been seen, it is skipped. Otherwise the function retrieves its declaration from the kernel environment, checks that any axiom is permitted, adds the name to the visited set and places its direct dependencies on the pending list.
-
-The return type \texttt{Except String (Std.HashSet Name)} distinguishes a successful inspection from an error. In particular a missing declaration or unexpected axiom does not silently disappear from the result. The file deliberately uses the non-\texttt{module} import behavior to permit inspection of imported proof bodies. The traversal is implemented as a \texttt{partial def} used by metaprogramming; it is not a termination theorem about a general graph traversal nor part of the mathematical proof.
-
+Since Mathlib already contains infinitude results, checking the target type or searching the local text for a theorem name is insufficient to verify the intended proof strategy. The audit traverses the reachable declaration types, available bodies and inductive/recursor dependencies, rejecting missing declarations and unexpected axioms. A positive control requires traversal from the existing Mathlib set-infinitude declaration to detect \texttt{Nat.exists\_infinite\_primes}. For the target, the closure must exclude six identified infinitude names and include the intended factorization and incompressibility results. Appendix~\ref{app:audit}, Listings~\ref{lst:audit-direct}--\ref{lst:audit-policy}, documents the algorithm and policy. Figure~\ref{fig:dependency-audit} summarizes the procedure.
 \input{figures/dependency_audit}
-
-\subsection{Audit policy and control experiment}
-The forbidden names are explicitly enumerated in Listing~\ref{lst:audit-policy}. They comprise the identified Mathlib infinitude declarations and aliases used by the policy; the check makes no claim that all equivalent statements can be detected by name.
-
-\begin{lstlisting}[style=leanreport,caption={Axiom allowlist and identified forbidden dependencies.},label={lst:audit-policy}]
-private def allowedAxioms : List Name :=
-  [`propext, `Classical.choice, `Quot.sound]
-
-private def forbidden : List Name :=
-  [`Nat.exists_infinite_primes,
-   `Nat.not_bddAbove_setOfPred_prime,
-   `Nat.infinite_setOfPred_prime,
-   `Nat.Primes.infinite,
-   `Nat.not_bddAbove_setOf_prime,
-   `Nat.infinite_setOf_prime]
-\end{lstlisting}
-
-The \texttt{run\_cmd} command executes the following conditions at elaboration time. First, the traversal begins at the existing Mathlib declaration \texttt{Nat.infinite\_setOfPred\_prime}, and must reach \texttt{Nat.exists\_infinite\_primes}. This control checks that the method can detect a known indirect dependency rather than merely reading the outer statement. Second, traversal from the project's target must not contain any name in \texttt{forbidden}. Third, the same closure must contain the intended ingredients: \texttt{Nat.prod\_factorization\_pow\_eq\_self}, \texttt{DescriptionMethod.exists\_length\_eq\_le\_ecomplexity}, and \texttt{DescriptionMethod.ecomplexity\_le\_length}, with the Complexitylib namespace qualified in the implementation. Finally, Lean's own \texttt{collectAxioms} result is checked against the axiom allowlist independently of the custom traversal. The command raises an error if any condition is violated.
-
-The positive checks are deliberately complementary to the forbidden-name checks: the intended argument should not merely avoid the existing infinitude theorem but should also use the mathematical ingredients that motivate the formalization. These checks establish presence in the dependency closure, not a classification of all semantic roles played by every declaration.
-
-\subsection{Observed results}
-The explicit audit command produced the following output (line wrapping is added for readability):
-\begin{verbatim}
-Control passed: the existing Mathlib proof was detected.
-Dependency audit passed: 9170 declarations inspected.
-No listed Mathlib infinitude theorem occurs in the
-dependency closure.
-The intended factorization and incompressibility results
-were detected.
-Axioms reported by Lean:
-[propext, Classical.choice, Quot.sound]
-\end{verbatim}
-The full build subsequently reported the same audit findings while building the audit module. Table~\ref{tab:audit-observed} records the observations.
-
 \begin{table}[htbp]
- \caption{Results from the validated local execution of the project.}
+ \caption{Observed verification and dependency-audit results.}
  \label{tab:audit-observed}
  \centering
- \begin{tabular}{lp{0.42\linewidth}}
- \toprule
- Verification criterion & Observed result\\
- \midrule
- Mathematical and full builds & Successful\\
+ \begin{tabular}{lp{0.45\linewidth}}
+ \toprule Criterion & Result\\ \midrule
  Reachable declarations inspected & 9,170\\
- Known Mathlib proof control & Passed\\
- Listed forbidden names in target closure & None\\
+ Positive control & Passed\\
+ Listed forbidden dependencies & None\\
  Required mathematical dependencies & All detected\\
- Axioms outside the allowlist & None reported\\
+ Axioms & \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\\
  Dependence on \texttt{sorryAx} & None reported\\
  \bottomrule
  \end{tabular}
 \end{table}
-
-The number 9,170 includes all declarations visited by the implemented traversal from the target, including definitions, auxiliary declarations and mathematical facts; it does not represent the number of theorems developed specifically for this work. The exact count is dependent on the environment and source revision. In particular a change to a library may alter the closure even when the mathematical proposition is unchanged.
-
-\subsection{Axiomatic dependencies}
-The command
-\begin{verbatim}
-#print axioms KolmogorovPrimes.infinite_primes_by_incompressibility
-\end{verbatim}
-reported precisely the three axioms shown in Table~\ref{tab:axioms}. These are the standard axioms identified by the Lean axiom collector for the validated proof.
-
-\begin{table}[htbp]
- \caption{Axiomatic dependencies reported for the target theorem.}
- \label{tab:axioms}
- \centering
- \begin{tabular}{lp{0.62\linewidth}}
- \toprule
- Axiom & Mathematical role\\
- \midrule
- \texttt{propext} & Propositional extensionality: logically equivalent propositions may be identified.\\
- \texttt{Classical.choice} & Classical choice: an element can be selected from a nonempty type.\\
- \texttt{Quot.sound} & Soundness of quotient identification: related representatives determine equal quotient elements.\\
- \bottomrule
- \end{tabular}
-\end{table}
-
-No \texttt{sorryAx} was reported, so the validated theorem does not rely on proof obligations replaced by that axiom. This does not mean the proof is axiom-free or that the entire imported library contains no unfinished declarations. The finding concerns the audited target and its dependencies.
-
-\subsection{Scope and limitations of the verification}
-The audit is a syntactic inspection of the reachable declaration graph under an explicit dependency policy. It provides evidence that the constructed proof does not reuse the identified infinitude declarations and that the intended arithmetic and incompressibility results occur in its dependency closure. It does not prove logical independence of the infinitude theorem from every proposition equivalent to it, nor does it establish semantic minimality of the proof. A finite forbidden-name list cannot detect arbitrary alternative derivations of an equivalent proposition. Moreover the traversal depends on the imported environment and the availability of declaration bodies. The control and the independent axiom collector mitigate, but do not eliminate, the limitations of that inspection.
-
-The analysis also does not estimate the execution time or memory consumption of the decoder, establish universality of the description method, or formalize the invariance theorem. Its complexity is plain descriptive complexity relative to a fixed method. No quantitative prime-distribution theorem is claimed. The module-system warnings are recorded as a build-maintenance issue; changing import visibility would require rerunning the audit. The results are reproducible by executing the commands in the pinned environment rather than relying on the report's textual description alone.
+Lean's own axiom collector reported the three axioms in Table~\ref{tab:audit-observed}, without \texttt{sorryAx}. The proof is therefore not axiom-free; rather, it has no reported unfinished proof obligation. The audit checks a finite forbidden-name policy, not logical independence from all equivalent statements. Its count includes imported definitions and facts, and depends on the pinned environment.

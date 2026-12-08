@@ -1,9 +1,7 @@
-\section{Prime Factorization and Description Methods}
-\label{sec:prime-description}
-
+\appendixpart{Prime Factorization and Description Methods}{app:prime}
 The arithmetic and information-theoretic components are connected in \texttt{InfinitudePrimes.lean}. Its first responsibility is to turn the associated positive natural number into a fixed-length list of exponents and recover it from that list. Its second responsibility is to interpret the concatenation of those exponents as a description in Complexitylib. The hypotheses for the arithmetic reconstruction and for the exponent bounds are stated separately.
 
-\subsection{Exponent extraction and reconstruction}
+\subsubsection*{Exponent extraction and reconstruction}
 The extraction function, presented in Listing~\ref{lst:bg-extract}, maps the factorization function of $n$ over the list \texttt{ps}. This preserves order and includes an exponent even when the corresponding number is absent from the factorization. For example, \texttt{ps = [2,3,5,7]} and $n=360$ produce \texttt{[3,2,1,0]}. The factorization itself is represented by a finitely supported function; \texttt{extractExponents} is a finite list view of that function for a prescribed enumeration.
 
 \begin{lstlisting}[style=leanreport,caption={Preservation of list length and arithmetic reconstruction.},label={lst:extract-reconstruct}]
@@ -38,7 +36,7 @@ theorem reconstruct_extract_eq_prod
 
 The first reconstruction theorem holds for any list of natural numbers. Induction on \texttt{ps} gives the empty product in the base case. For the cons case, expanding both computations exposes the same head factor $p^{F_n(p)}$ multiplying two expressions concerning the tail. The \texttt{change} tactic makes that equality explicit and \texttt{rw [ih]} replaces the recursive reconstruction of the tail by the corresponding list product. This converts the functional recursion into a product to which Mathlib's results apply.
 
-\subsection{Recovery of the original natural number}
+\subsubsection*{Recovery of the original natural number}
 To prove reconstruction of $n$ itself, a finite set \texttt{P : Finset} $\mathbb N$ is used instead of an arbitrary list. A finite set cannot contain duplicates, and \texttt{P.toList} supplies an enumeration. The hypothesis \texttt{h\_all} states that every prime belongs to \texttt{P}; the hypothesis \texttt{hn} excludes zero. The theorem does not need every element of $P$ to be prime: elements outside the support of the factorization have exponent zero.
 
 \begin{lstlisting}[style=leanreport,caption={Arithmetic reconstruction from a finite set containing all primes.},label={lst:reconstruct-self}]
@@ -77,7 +75,7 @@ The local equality \texttt{h\_prod} expresses that extending the product from th
 
 The final rewrite replaces the extended product by the product over the support. Mathlib's \texttt{Nat.prod\_factorization\_pow\_eq\_self hn} then establishes equality with $n$. This is the formal version of Equation~\eqref{eq:proof-factorization}; it is valid even when $n=1$, whose support is empty. The proof uses the factorization of an individual natural number, not an enumeration of the infinitely many primes.
 
-\subsection{Bounding each factorization exponent}
+\subsubsection*{Bounding each factorization exponent}
 The description length depends on the magnitude of the exponents rather than the magnitude of the prime bases. The following general lemma requires $p\ge2$ and $p^e\mid n$, but does not itself require primality.
 
 \begin{lstlisting}[style=leanreport,caption={Bounding an exponent by the integer logarithm.},label={lst:exponent-bound}]
@@ -116,7 +114,7 @@ theorem extractExponents_bound
 
 Introducing $e$ and its membership proof gives an arbitrary extracted exponent. Unfolding the extraction reduces membership to membership in a mapped list. The equivalence \texttt{List.mem\_map} supplies an original entry $p$, its membership proof, and the equality $e=F_n(p)$; the pattern \texttt{rfl} substitutes that equality. The primality hypothesis proves that $p$ is prime, hence $2\le p$. The reverse implication of \texttt{pow\_dvd\_iff\_le\_factorization}, applied to the reflexive inequality $F_n(p)\le F_n(p)$, establishes $p^{F_n(p)}\mid n$. The previously proved lemma therefore applies. In the main theorem, the hypotheses on the finite set ensure both reconstruction and this length bound.
 
-\subsection{Encoding and decoding lists of exponents}
+\subsubsection*{Encoding and decoding lists of exponents}
 The encoder concatenates the elementary self-terminating codes of the canonical representations of each exponent. The empty list is represented by an empty tape. The decoder is recursive on the requested number of exponents rather than on the tape length; this makes termination independent of how many bits a particular code consumes.
 
 \begin{lstlisting}[style=leanreport,caption={Encoding and decoding exponent lists.},label={lst:exponent-code}]
@@ -167,23 +165,12 @@ into $\operatorname{bar}(\operatorname{bin}(e))\mathbin{\|}(T(es)\mathbin{\|}res
 
 Figure~\ref{fig:exponent-code} illustrates the example from Section~\ref{sec:informal-proof}. The stop bit of each code is distinguishable from data bits by the parser state; the exponent zero is not omitted.
 
-\input{figures/exponent_encoding}
 
-\subsection{Composing the encoder and decoder}
+
+\subsubsection*{Composing the encoder and decoder}
 The complete encoder first embeds a word in the positive naturals, extracts the exponents relative to a fixed list, and encodes those exponents. The decoder performs the reverse computation.
 
-\begin{lstlisting}[style=leanreport,caption={Complete factorization-based encoder and decoder.},label={lst:prime-code}]
-def primeEncode (ps : List ℕ) (w : BinWord) : BinWord :=
-  encodeExponents (extractExponents ps (wordToNat w))
-
-def decodePrimeWord
-    (ps : List ℕ) (tape : BinWord) : BinWord :=
-  match decodeExponents ps.length tape with
-  | some (es, []) =>
-    let n := reconstructFromExponents ps es
-    (bin n).reverse.tail.reverse
-  | _ => []
-\end{lstlisting}
+The declaration is reproduced in Listing~\ref{lst:prime-code} in the main text.
 
 The number of expected codes is \texttt{ps.length}; after parsing, a pattern matching condition requires the suffix to be empty. The reconstructed number is encoded canonically. Because the sentinel is at the end of a little-endian list, the expression \texttt{(bin n).reverse.tail.reverse} removes its last element using ordinary list operations. A parse failure or nonempty suffix returns the empty word. This total fallback does not guarantee rejection of every invalid representation, but it does define a deterministic output for every tape.
 
@@ -222,25 +209,10 @@ The proof composes the correctness results rather than repeating their induction
 \]
 By the reverse-of-append identity, the inner reverse is $[1]\mathbin{\|}\operatorname{reverse}(w)$. Taking the tail removes the sentinel and reversing again yields $w$. Simplification with \texttt{List.reverse\_append} completes the proof.
 
-\subsection{Instantiating the description method}
+\subsubsection*{Instantiating the description method}
 The mathematical decoder $D_P$ now has an implementation, but it must still be embedded in the description-method abstraction. Complexitylib expects a computation rather than a bare word. The project uses the following declaration.
 
-\begin{lstlisting}[style=leanreport,caption={Description method and validity of the encoded program.},label={lst:prime-method}]
-def primeDescriptionMethod
-    (ps : List ℕ) : DescriptionMethod BinWord where
-  run tape := Computation.pure (decodePrimeWord ps tape)
-
-theorem primeDescriptionMethod_produces
-    (P : Finset ℕ) (w : BinWord)
-    (h_all : ∀ p : ℕ, Nat.Prime p → p ∈ P) :
-    (primeDescriptionMethod P.toList).Produces
-      (primeEncode P.toList w) w := by
-  change w ∈ Computation.pure
-    (decodePrimeWord P.toList
-      (primeEncode P.toList w))
-  rw [decodePrimeWord_encode P w h_all]
-  exact (Computation.mem_pure_iff w w).mpr rfl
-\end{lstlisting}
+The declaration is reproduced in Listing~\ref{lst:prime-method} in the main text.
 
 The \texttt{run} field accepts a binary tape and wraps the result of the total decoder in \texttt{Computation.pure}. This supplies a computation producing that result in the library's abstract model; it makes no assertion about the computational cost of factorization or decoding. The method is parameterized by the same ordered list of primes for every input tape.
 
