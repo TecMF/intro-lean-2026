@@ -15,7 +15,38 @@ Assuming finitely many primes, a positive natural number can be reconstructed fr
 | `Basic.lean` | Binary representation and decoding, bit-sentinel embedding of arbitrary words, length bounds, and the incompressibility theorem from Complexitylib. |
 | `SelfTerminatingCode.lean` | Elementary self-terminating code `bar`, its length, decoder and decoding correctness. |
 | `InfinitudePrimes.lean` | Prime factorization, exponent encoding and decoding, description method, growth inequality, and the unconditional infinitude theorem. |
+| `SmoothNumberComplexity.lean` | Experimental extension on restricted prime support, relative complexity and smooth-word cardinality. |
 | `DependencyAudit.lean` | Build-time inspection of transitive proof dependencies, a Mathlib control check, and axiom validation. |
+
+## Experimental extension (develop)
+
+For a fixed finite set P of primes and a binary word w, the new module
+generalizes reconstruction to the hypothesis that the support of the
+factorization of wordToNat w is contained in P. It then establishes the
+following results:
+
+- A valid factorization-based description for every such word.
+- Relative extended complexity at most B = |P| * (2 * floor(log2 L) + 3).
+- A prime divisor outside P whenever relative complexity exceeds B.
+- Fewer than 2^(B+1) length-L words with prime support restricted to P.
+- An incompressibility-based witness of a prime outside any finite prime set.
+
+The bound uses the total natural logarithm convention at L = 0. The
+complexity is relative to the fixed decoder and can be infinite; the
+cardinality bound is not a sharp smooth-number estimate. No mathematical
+novelty or upstream-library acceptance is claimed.
+
+Validate the extension in the pinned environment:
+
+```bash
+lake build KolmogorovPrimes.SmoothNumberComplexity
+lake build
+lake env lean KolmogorovPrimes/DependencyAudit.lean
+```
+
+The extension is a first implementation awaiting Lean elaboration in the
+pinned environment. The original infinitude theorem and its audit are not
+modified. The original audit covers the original theorem, not the new ones.
 
 ## Current status
 
