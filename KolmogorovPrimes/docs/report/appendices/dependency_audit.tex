@@ -19,7 +19,7 @@ private def directDependencies (info : ConstantInfo) : List Name :=
   typeDeps ++ valueDeps ++ extraDeps
 \end{lstlisting}
 
-The function \texttt{getUsedConstants} returns the constant names referenced by an expression. The \texttt{value?} operation retrieves a body when one is available, allowing opaque bodies to be included. Inductive and recursor declarations require additional treatment because their associated constructors and reduction rules are not represented solely by ordinary definition bodies. Combining these sources yields the pending names to be inspected.
+The function \texttt{getUsedConstants} returns the constant names referenced by an expression. The \texttt{value?} operation retrieves a body when one is available, allowing opaque bodies to be included. Inductive and recursor declarations require additional treatment because their associated constructors and reduction rules are not represented solely by ordinary definition bodies. Combining these sources yields the pending names to be inspected. Listing~\ref{lst:audit-traverse} visits these names recursively until the reachable declaration graph is exhausted.
 
 \begin{lstlisting}[style=leanreport,caption={Traversal of reachable declarations with explicit error handling.},label={lst:audit-traverse}]
 private partial def collectDependencies

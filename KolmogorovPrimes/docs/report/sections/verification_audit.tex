@@ -9,8 +9,17 @@ lake build
 The extension build reported 2,713 Lake jobs; the complete build reported 4,071 jobs, including the extended audit. These counts are build tasks, not numbers of theorems.
 
 Since the conclusion about primes already exists in Mathlib, inspecting the outer theorem statement is insufficient to verify the intended proof strategy. The audit traverses the reachable declaration types, available bodies and inductive/recursor dependencies. A control experiment starts from the existing Mathlib infinitude theorem and must detect \texttt{Nat.exists\_infinite\_primes}. The original proof is checked against six identified Mathlib infinitude declarations. The eight extension theorems are also checked individually, excluding both those names and the project's original infinitude theorem. Each target must reach the mathematical results appropriate to its proof: factorization, valid-description complexity bounds, counting or existence of incompressible words, as applicable. Figure~\ref{fig:dependency-audit} summarizes the original traversal procedure; the same traversal is reused for the extension. Appendix~\ref{app:audit} documents the audit policy.
-\input{figures/dependency_audit}
 
+\begin{figure}[htbp]
+  \centering
+  \IfFileExists{figures/dependency_audit.png}{\includegraphics[width=0.6\linewidth]{figures/dependency_audit.png}}{\fbox{\parbox[c][5cm][c]{0.6\linewidth}{\centering Figure placeholder: audit design and observed result.}}}
+  \vspace{-5mm}
+  \caption{Audit design and observed result. The control must reach the known Euclidean infinitude theorem, whereas the target must avoid the forbidden names and retain the intended mathematical dependencies. The boxes summarize checks, rather than displaying the complete dependency graph.}
+  \Description{Parallel flows for the target proof and the known Mathlib control proof, showing the respective successful audit outcomes and the separate axiom check.}
+  \label{fig:dependency-audit}
+\end{figure}
+
+\vspace{-5.5mm}
 \begin{table}[htbp]
  \caption{Observed transitive declaration counts in the pinned environment. All nine target audits passed.}
  \label{tab:audit-observed}
@@ -30,4 +39,4 @@ Since the conclusion about primes already exists in Mathlib, inspecting the oute
  \end{tabular}
 \end{table}
 
-For every target, Lean's axiom collector reported only \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. No identified forbidden dependency, missing required dependency or unauthorized axiom was reported. In particular, none of the nine targets depends on \texttt{sorryAx}. The counts in Table~\ref{tab:audit-observed} overlap, since the theorems share library declarations. The audit establishes compliance with a finite dependency policy, not logical independence from all equivalent statements. The mathematical results are accepted by Lean's kernel; the separate metaprogrammatic inspection supplies evidence about the proof strategy.
+For every target, Lean's axiom collector reported only \texttt{propext}, \texttt{Classical.choice}, and \\ \texttt{Quot.sound}. No identified forbidden dependency, missing required dependency or unauthorized axiom was reported. In particular, none of the nine targets depends on \texttt{sorryAx}. The counts in Table~\ref{tab:audit-observed} overlap, since the theorems share library declarations. The audit establishes compliance with a finite dependency policy, not logical independence from all equivalent statements. The mathematical results are accepted by Lean's kernel; the separate metaprogrammatic inspection supplies evidence about the proof strategy.

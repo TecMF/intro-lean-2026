@@ -5,7 +5,7 @@
 The formalization develops the exponent-compression argument of Sch\"oning and Pruim~\cite{schoning1998gems} into a reusable construction for arbitrary finite sets of primes. Definitions and their proofs are introduced in dependency order; auxiliary Lean listings and detailed explanations are collected in the appendices rather than repeated in the main text.
 
 \subsection{Environment and architecture}
-Lean 4 integrates functional programs and proofs within dependent type theory~\cite{moura2021lean}. Mathlib supplies arithmetic, finite sets, factorization and integer logarithms; Complexitylib supplies description methods and the incompressibility theorem~\cite{mathlib2020,complexitylib2026}. The environment is pinned by the Lake manifest and toolchain file~\cite{kolmogorovPrimesSource2026}.
+Lean 4 integrates functional programs and proofs within dependent type theory~\cite{moura2021lean}. Mathlib supplies arithmetic, finite sets, factorization and integer logarithms; Complexitylib supplies description methods and the incompressibility theorem~\cite{mathlib2020,complexitylib2026}. The environment is pinned by the Lake manifest and toolchain file.
 \begin{table}[htbp]
  \caption{Pinned environment for the validated mathematical formalization.}
  \label{tab:environment}
@@ -21,7 +21,7 @@ Lean 4 integrates functional programs and proofs within dependent type theory~\c
  \end{tabular}
 \end{table}
 
-Figure~\ref{fig:formalization-architecture} shows the original mathematical construction. The extension, \texttt{SmoothNumberComplexity.lean}, imports \texttt{InfinitudePrimes.lean} and generalizes its reconstruction and complexity results without changing the original proofs. The dependency audit imports the extension and examines both the original theorem and the new ones. The implementation uses Boolean lists, recursive functions and \texttt{Option} to distinguish successful parsing from failure. Proofs use structural induction on lists, binary induction on natural numbers, and exact integer arithmetic. The audit is not a premise of the mathematical proof.
+Figure~\ref{fig:formalization-architecture} shows the original mathematical construction. The extension, \texttt{SmoothNumberComplexity}\\ \texttt{.lean}, imports \texttt{InfinitudePrimes.lean} and generalizes its reconstruction and complexity results without changing the original proofs. The dependency audit imports the extension and examines both the original theorem and the new ones. The implementation uses Boolean lists, recursive functions and \texttt{Option} to distinguish successful parsing from failure. Proofs use structural induction on lists, binary induction on natural numbers, and exact integer arithmetic. The audit is not a premise of the mathematical proof.
 \begin{figure}[htbp]
   \centering
   \IfFileExists{figures/formalization_architecture.png}{%
@@ -31,8 +31,17 @@ Figure~\ref{fig:formalization-architecture} shows the original mathematical cons
       \textbf{Figure placeholder}\\[0.5em]
       Architecture of the formalization and dependency audit.}}
   }
-  \caption{Organization of the original Lean construction, reused by the extension. Mathlib provides arithmetic foundations, and Complexitylib provides the description-method abstraction and incompressibility theorem. The mathematical modules connect these foundations to the final proof; the audit module subsequently inspects its dependencies. Arrows point from a prerequisite to a dependent module; the dashed arrow denotes the separate audit stage.}
-  \Description{Mathlib and Complexitylib supply the binary representation and incompressibility foundations in Basic.lean. Basic.lean supports SelfTerminatingCode.lean and InfinitudePrimes.lean. Mathlib also supplies arithmetic and list results directly to those modules. SelfTerminatingCode.lean supports InfinitudePrimes.lean, which is inspected by DependencyAudit.lean.}
+  \caption{Modular architecture of the Lean 4 formalization and its dependencies. Mathlib and Complexitylib provide the arithmetic 
+and information-theoretic foundations, respectively. The mathematical 
+modules progressively establish the encoding, decoding, complexity 
+bounds, and their applications to smooth numbers and the infinitude 
+of primes. The final module audits transitive dependencies and axioms.}
+  \Description{Modular architecture of the Lean 4 formalization and its 
+dependencies. Mathlib and Complexitylib provide the arithmetic 
+and information-theoretic foundations, respectively. The mathematical 
+modules progressively establish the encoding, decoding, complexity 
+bounds, and their applications to smooth numbers and the infinitude 
+of primes. The final module audits transitive dependencies and axioms.}
   \label{fig:formalization-architecture}
 \end{figure}
 
@@ -54,7 +63,7 @@ Appending a high-order sentinel $1$ preserves the original word. Define
  n=N(w)=2^L+V(w).
  \label{eq:bg-sentinel-value}
 \end{equation}
-Since $0\le V(w)\le 2^L-1$, the inequalities $2^L\le n<2^{L+1}$ follow. Thus $n>0$, $\ell(n)=L$, and the canonical little-endian representation of $n$ is $w\mathbin{\|}[1]$. Removing its final bit recovers $w$. In particular the empty word is represented by the number one, not zero. This device both ensures that prime factorization is applied to a positive number and preserves the length required by the incompressibility argument (Figure~\ref{fig:bg-sentinel}).
+Since $0\le V(w)\le 2^L-1$, the number in Equation~\eqref{eq:bg-sentinel-value} satisfies $2^L\le n<2^{L+1}$. Thus $n>0$, $\ell(n)=L$, and the canonical little-endian representation of $n$ is $w\mathbin{\|}[1]$. Removing its final bit recovers $w$. In particular the empty word is represented by the number one, not zero. This device both ensures that prime factorization is applied to a positive number and preserves the length required by the incompressibility argument (Figure~\ref{fig:bg-sentinel}).
 
 \begin{figure}[htbp]
   \centering
@@ -86,13 +95,8 @@ The corresponding Lean lemmas (Listings~\ref{lst:exponent-bound} and~\ref{lst:al
 \label{sec:bar-code}
 \label{sec:prime-description}
 The elementary code $\operatorname{bar}(u)$ places a continuation bit $0$ before every data bit and terminates with a control bit $1$. Its exact length is $2|u|+1$; in particular the empty word has code $[1]$. The decoder returns an optional pair containing the decoded word and remaining suffix, rather than consuming the entire tape (Figure~\ref{fig:self-terminating}).
-\input{figures/self_terminating_code}
-\begin{equation}
- \operatorname{decodeBar}(\operatorname{bar}(u)\mathbin{\|}v)
- =\operatorname{some}(u,v).
- \label{eq:bg-bar-correctness}
-\end{equation}
-The identity for arbitrary $v$ is the central local correctness property.
+
+\vspace{-2mm}
 \begin{lstlisting}[style=leanreport,caption={Round-trip identity with an arbitrary remaining suffix.},label={lst:bar-correct}]
 theorem decodeBar_append (w rest : BinWord) :
     decodeBar (bar w ++ rest) = some (w, rest) := by
@@ -103,6 +107,22 @@ theorem decodeBar_append (w rest : BinWord) :
       some (b :: bs, rest)
     simp only [decodeBar, ih]
 \end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \IfFileExists{figures/self_terminating_code.png}{\includegraphics[width=0.5\textwidth]{figures/self_terminating_code.png}}{\fbox{\parbox[c][4cm][c]{0.5\textwidth}{\centering Figure placeholder: flag-prefixed encoding of the word $[1,0,1]$.}}}
+  \caption{Flag-prefixed encoding of the word $[1,0,1]$. The decoder reads a flag followed by a data bit, until a stop flag occurs in a control position.}
+  \Description{Three original bits are expanded into three continuation and data pairs followed by a single stop flag, totaling seven bits.}
+  \label{fig:self-terminating}
+\end{figure}
+\begin{equation}
+ \operatorname{decodeBar}(\operatorname{bar}(u)\mathbin{\|}v)
+ =\operatorname{some}(u,v).
+ \label{eq:bg-bar-correctness}
+\end{equation}
+The identity for arbitrary $v$ is the central local correctness property.
+
+
 The empty case consumes the stop bit immediately. The inductive case consumes the continuation and data bits and uses the induction hypothesis to recover the tail with the same suffix. The encoder, exact-length proof and parser are given in Listings~\ref{lst:bar-def} and~\ref{lst:bar-decode}. The exponent-list decoder composes this identity by induction (Listings~\ref{lst:exponent-code} and~\ref{lst:exponent-code-correct} in Appendix~\ref{app:prime}).
 
 Write $C(e)=\operatorname{bar}(\operatorname{bin}(e))$. Define the encoding of a list by concatenation of its individually self-terminating entries:
@@ -115,7 +135,7 @@ For the original word, define
  E_P(w)=T(X_P(N(w))).
  \label{eq:proof-encoder}
 \end{equation}
-The decoder is specified for every input tape $d$. It first attempts to parse exactly $k$ self-terminating words, evaluates each as a little-endian natural number, and checks that the unconsumed suffix is empty. If this succeeds, it reconstructs $n'$ by multiplying the corresponding prime powers, encodes $n'$ canonically, and removes the last bit (with an empty result if there is no bit). Otherwise it returns the empty word. This defines a deterministic, total description method $D_P$. Its behavior on malformed inputs is immaterial to the proof but must be specified to obtain a function in the implementation.
+The decoder inverts the encoder of Equation~\eqref{eq:proof-encoder} and is specified for every input tape $d$. It first attempts to parse exactly $k$ self-terminating words, evaluates each as a little-endian natural number, and checks that the unconsumed suffix is empty. If this succeeds, it reconstructs $n'$ by multiplying the corresponding prime powers, encodes $n'$ canonically, and removes the last bit (with an empty result if there is no bit). Otherwise it returns the empty word. This defines a deterministic, total description method $D_P$. Its behavior on malformed inputs is immaterial to the proof but must be specified to obtain a function in the implementation.
 
 The correctness of the parsing step follows by induction on the number of encoded exponents, with arbitrary unconsumed suffix $v$. For an empty exponent list, the encoding is empty and the decoder consumes nothing. For a nonempty list, Equation~\eqref{eq:bg-bar-correctness} recovers $\operatorname{bin}(e_1)$ and leaves the remaining codes followed by $v$. Canonical binary decoding recovers $e_1$. Applying the induction hypothesis to the remaining codes recovers the tail of the exponent list and exactly $v$. Taking $v=\varepsilon$ establishes successful parsing of $E_P(w)$ with no remaining bits. Equation~\eqref{eq:proof-factorization} then recovers $N(w)$, and sentinel removal recovers $w$. Therefore
 \begin{equation}
@@ -124,7 +144,13 @@ The correctness of the parsing step follows by induction on the number of encode
 \end{equation}
 whenever $S_{N(w)}\subseteq P$. Figure~\ref{fig:proof-flow} summarizes these two compositions.
 
-\input{figures/proof_flow}
+\begin{figure}[htbp]
+  \centering
+  \IfFileExists{figures/proof_flow.png}{\includegraphics[width=0.7\linewidth]{figures/proof_flow.png}}{\fbox{\parbox[c][5cm][c]{0.7\linewidth}{\centering Figure placeholder: composition of the encoder and decoder.}}}
+  \caption{Composition of the encoder and decoder. The fixed prime enumeration is shared by extraction and reconstruction; the bottom-left output equals the original word when the factorization support of the associated integer is contained in the fixed set. The decoder canonically encodes the reconstructed number before removing the sentinel.}
+  \Description{Two connected sequences of boxes showing a word transformed into a positive natural, then exponents and a description, followed by parsing, arithmetic reconstruction, canonical binary encoding and sentinel removal.}
+  \label{fig:proof-flow}
+\end{figure}
 
 The implementation composes the three operations in the encoder and specifies the inverse computation on every tape:
 \begin{lstlisting}[style=leanreport,caption={Complete factorization-based encoder and decoder.},label={lst:prime-code}]
@@ -139,7 +165,7 @@ def decodePrimeWord
     (bin n).reverse.tail.reverse
   | _ => []
 \end{lstlisting}
-The final \texttt{reverse.tail.reverse} removes the last bit. The original theorem \texttt{decodePrimeWord\_encode} (Listing~\ref{lst:prime-code-correct}) uses the hypothesis that $P$ contains all primes. Its generalized version \texttt{decodePrimeWord\_encode\_of\_support\_subset} uses the local support condition instead, composing the same exponent-list round trip, arithmetic reconstruction and sentinel identity (Listing~\ref{lst:smooth-decode}). To apply Complexitylib, the total decoder is embedded in its description-method structure:
+The final \texttt{reverse.tail.reverse} removes the last bit. The original theorem \\ \texttt{decodePrimeWord\_encode} (Listing~\ref{lst:prime-code-correct}) uses the hypothesis that $P$ contains all primes. Its generalized version \texttt{decodePrimeWord\_encode\_of\_support\_subset} uses the local support condition instead, composing the same exponent-list round trip, arithmetic reconstruction and sentinel identity (Listing~\ref{lst:smooth-decode}). To apply Complexitylib, the total decoder is embedded in its description-method structure:
 \begin{lstlisting}[style=leanreport,caption={Description method and validity of the encoded program.},label={lst:prime-method}]
 def primeDescriptionMethod
     (ps : List ℕ) : DescriptionMethod BinWord where
@@ -160,15 +186,22 @@ The \texttt{run} field wraps the result in \texttt{Computation.pure}; this is a 
 \paragraph{A worked example.}
 For illustration only, consider the list $(2,3,5)$ and the word $w=[0,0,0,1,0]$ in little-endian order. Its value is $8$, its length is $5$, and $N(w)=32+8=40=2^3 3^0 5^1$. The exponents are $(3,0,1)$. Their canonical representations are $[1,1]$, $\varepsilon$, and $[1]$, and their codes are $01011$, $1$, and $011$ (Figure~\ref{fig:exponent-code}). Thus the tape is $01011\,1\,011$ (the spaces only indicate boundaries). Parsing three entries recovers $(3,0,1)$, the product recovers $40$, and its canonical representation $[0,0,0,1,0,1]$ yields $w$ after removing the last bit. The example is not a compression example: the tape has nine bits and the original word has five. Moreover, the list $(2,3,5)$ does not contain every prime. This is precisely an instance of the generalized correctness theorem: all factors of $40$ are in the chosen set, although that set does not contain all primes.
 
-\input{figures/exponent_encoding}
+\begin{figure}[htbp]
+  \centering
+  \IfFileExists{figures/exponent_encoding.png}{\includegraphics[width=0.5\textwidth]{figures/exponent_encoding.png}}{\fbox{\parbox[c][5cm][c]{0.5\textwidth}{\centering Figure placeholder: encoding and decoding the exponents of 40.}}}
+  \caption{Encoding and decoding the factorization exponents of 40 relative to the illustrative list $(2,3,5)$. Color marks boundaries for explanation only; no separator or color is present in the actual tape.}
+  \Description{A table shows primes 2, 3 and 5, exponents 3, 0 and 1, their canonical binary representations and self-terminating codes, followed by the concatenated tape and its arithmetic reconstruction.}
+  \label{fig:exponent-code}
+\end{figure}
 \subsection{A uniform upper bound on the description length}
 By Equation~\eqref{eq:bg-bin-length} and its zero-inclusive upper bound, $|\operatorname{bin}(e_i)|\le\ell(e_i)+1$. The code $\operatorname{bar}$ adds a flag before every data bit and a final stop flag. Hence Equation~\eqref{eq:proof-exponent} and monotonicity of $\ell$ yield
 \begin{align}
- |C(e_i)| &=2|\operatorname{bin}(e_i)|+1\\
- &\le 2\ell(e_i)+3\\
+ |C(e_i)| &=2|\operatorname{bin}(e_i)|+1\nonumber\\
+ &\le 2\ell(e_i)+3\nonumber\\
  &\le 2\ell(L)+3.
+ \label{eq:proof-code-length}
 \end{align}
-This estimate is deliberately uniform. For example, $C(0)$ has length one, whereas the upper bound is at least three. By additivity of length under concatenation,
+The estimate in Equation~\eqref{eq:proof-code-length} is deliberately uniform. For example, $C(0)$ has length one, whereas the upper bound is at least three. By additivity of length under concatenation,
 \begin{equation}
  |E_P(w)|=\sum_{i=1}^k |C(e_i)|
  \le k(2\ell(L)+3).
@@ -219,12 +252,12 @@ The last equality follows from the exponent addition law: increasing $k$ by one 
 
 Choose $L=B(k)=2^{4k+4}$. Then $\ell(L)=4k+4$ and $8k+11>0$, so
 \begin{align}
- k(2\ell(L)+3)&=k(8k+11)\\
- &<(k+1)(8k+11)\\
+ k(2\ell(L)+3)&=k(8k+11)\nonumber\\
+ &<(k+1)(8k+11)\nonumber\\
  &\le2^{4k+4}=L.
  \label{eq:proof-growth}
 \end{align}
-The strict inequality is crucial; a description of equal length would not contradict incompressibility. Table~\ref{tab:proof-growth} illustrates the witness, which is sufficient rather than optimal.
+The strict inequality in Equation~\eqref{eq:proof-growth} is crucial; a description of equal length would not contradict incompressibility. Table~\ref{tab:proof-growth} illustrates the witness, which is sufficient rather than optimal.
 \begin{table}[htbp]
  \caption{Explicit word lengths and uniform description bounds for values of $k$.}
  \label{tab:proof-growth}
@@ -242,7 +275,13 @@ The strict inequality is crucial; a description of equal length would not contra
 \end{table}
 
 The Lean implementation separates the exponent successor identity, the inductive inequality and the existential witness (Listings~\ref{lst:pow-step}, \ref{lst:growth-induction} and~\ref{lst:compression-length}). The proof uses \texttt{omega} for linear arithmetic, \texttt{ring} for the polynomial identity, and monotonicity of multiplication for the inequalities; it does not depend on a real asymptotic theorem. Appendix~\ref{app:bounds} provides the detailed proofs.
-\input{figures/growth_induction}
+\begin{figure}[htbp]
+  \centering
+  \IfFileExists{figures/growth_induction.png}{\includegraphics[width=0.5\linewidth]{figures/growth_induction.png}}{\fbox{\parbox[c][4cm][c]{0.5\linewidth}{\centering Figure placeholder: polynomial and exponential growth in the induction step.}}}
+  \caption{Comparison used in the growth induction. Starting from $A(0)\le B(0)$, the polynomial bound grows by a factor of at most four, whereas the exponential witness grows by sixteen. The actual proof is a chain of exact natural-number inequalities.}
+  \Description{Two columns show the polynomial factor growth and exponential factor growth, with an inequality chain connecting their successor values.}
+  \label{fig:growth-induction}
+\end{figure}
 \subsection{Contradiction and infinitude}
 \label{sec:results}
 
@@ -262,7 +301,7 @@ Consider
  S_{P,L}=\{w\in\Sigma^*:|w|=L,\ S_{N(w)}\subseteq P\}.
  \label{eq:smooth-set}
 \end{equation}
-The sentinel map associates these words with distinct integers in $[2^L,2^{L+1}-1]$. If $P$ contains precisely the primes at most $y$, these are the words associated with $y$-smooth integers in that interval. By Equation~\eqref{eq:smooth-complexity}, all words in $S_{P,L}$ have relative complexity at most $B_P(L)$, hence strictly below $B_P(L)+1$. The number of descriptions of length below this strict threshold is $2^{B_P(L)+1}-1$. Therefore Complexitylib's counting theorem yields
+The sentinel map associates the words of Equation~\eqref{eq:smooth-set} with distinct integers in $[2^L,2^{L+1}-1]$. If $P$ contains precisely the primes at most $y$, these are the words associated with $y$-smooth integers in that interval. By Equation~\eqref{eq:smooth-complexity}, all words in $S_{P,L}$ have relative complexity at most $B_P(L)$, hence strictly below $B_P(L)+1$. The number of descriptions of length below this strict threshold is $2^{B_P(L)+1}-1$. Therefore Complexitylib's counting theorem yields
 \begin{equation}
  \boxed{|S_{P,L}|<2^{B_P(L)+1}
        =2^{|P|(2\ell(L)+3)+1}.}
@@ -272,7 +311,7 @@ The additional one in the exponent is necessary: a valid description may have le
 
 For example, with $P=\{2,3\}$ and $L=64$, the uniform description bound is $2(2\cdot 6+3)=30$ bits. Fewer than $2^{31}$ of the $2^{64}$ words can have their associated integers factored exclusively by $2$ and $3$. The fraction is strictly below $2^{-33}$. This is a conservative counting estimate, not an approximation to the actual number of such integers.
 
-The formal definitions and statement are shown below; the complete proof is in Listing~\ref{lst:smooth-count-proof}.
+The formal definitions and statement are shown in Listings~\ref{lst:smooth-defs} and~\ref{lst:smooth-count-statement}; the complete proof is in Listing~\ref{lst:smooth-count-proof}.
 \begin{lstlisting}[style=leanreport,caption={Description bound and words with restricted prime support.},label={lst:smooth-defs}]
 def primeDescriptionBound (P : Finset ℕ) (L : ℕ) : ℕ :=
   P.card * (2 * Nat.log2 L + 3)
@@ -313,4 +352,4 @@ If $\mathcal P$ were finite, taking $P=\mathcal P$ would produce a prime outside
  \le k(2\ell(L)+3)<L.}
  \label{eq:proof-contradiction}
 \end{equation}
-Its proof remains unchanged in the source and is reproduced in Listing~\ref{lst:main-infinitude}. The new finite-set result does not invoke that theorem. Both approaches use a fixed description method and an existential incompressibility argument; neither supplies an efficient procedure for finding the witness word.
+In Equation~\eqref{eq:proof-contradiction}, the inequalities follow, in order, from Equations~\eqref{eq:bg-incompressibility}, \eqref{eq:bg-description-upper}, \eqref{eq:proof-length} and~\eqref{eq:proof-growth}. The proof of the original theorem remains unchanged in the source and is reproduced in Listing~\ref{lst:main-infinitude}. The new finite-set result does not invoke that theorem. Both approaches use a fixed description method and an existential incompressibility argument; neither supplies an efficient procedure for finding the witness word.
