@@ -2,7 +2,7 @@
 \label{sec:background}
 \subsection{Prime factorization and finite support}
 \label{sec:background-arithmetic}
-Let $\mathbb N=\{0,1,2,\ldots\}$. The relation $a\mid n$ means $n=aq$ for some $q\in\mathbb N$. If $n>0$, then $q\ge1$ and $a\le n$. A prime is a natural number $p\ge2$ whose only positive divisors are $1$ and $p$. The proposition studied here is the infinitude of
+Let $\mathbb N=\{0,1,2,\ldots\}$. The relation $a\mid n$ means $n=aq$ for some $q\in\mathbb N$. If $n>0$, then $q\ge1$ and $a\le n$. A prime is a natural number $p\ge2$ whose only positive divisors are $1$ and $p$. The set of primes is
 \begin{equation}
  \mathcal P=\{p\in\mathbb N\mid p\text{ is prime}\}.
  \label{eq:bg-prime-set}
@@ -12,7 +12,7 @@ The fundamental theorem of arithmetic states that every natural number $n>1$ has
  n=\prod_{p\in S_n}p^{F_n(p)}\qquad(n>0).
  \label{eq:bg-factorization-product}
 \end{equation}
-For $n=1$, the support is empty and the product equals one. If a finite set contains $S_n$, extending the product to that set does not change its value, since every additional factor has exponent zero. This property concerns the factorization of an individual number and does not presuppose the infinitude of primes. In Mathlib, \texttt{Nat.factorization} represents $F_n$ as a finitely supported function (Listing~\ref{lst:bg-extract}).
+For $n=1$, the support is empty and the product in Equation~\eqref{eq:bg-factorization-product} equals one. If a finite set contains $S_n$, extending the product to that set does not change its value, since every additional factor has exponent zero. This property concerns the factorization of an individual number and does not presuppose the infinitude of primes. For example, $360=2^3 \cdot 3^2 \cdot 5$ has support $\{2,3,5\}$. The set $P=\{2,3,5,7\}$ contains that support and the additional exponent of $7$ is zero. Unlike $S_n$, which is determined by $n$, the set $P$ is chosen in advance and only needs to contain $S_n$. The smaller set $\{2,3\}$ cannot reconstruct $360$ from its own exponents, since their product is $72$. Given a natural number $y\ge2$, a positive integer $n$ is called $y$-smooth if all its prime factors are at most $y$, that is, if $S_n\subseteq\{p\in\mathcal P\mid p\le y\}$, with $\mathcal P$ as in Equation~\eqref{eq:bg-prime-set}. For example, $\{2,3,5\}$ and $P=\{2,3,5,7\}$ are the sets of primes at most $5$ and at most $7$, respectively; since both contain $S_{360}$, the integer $360$ is $5$-smooth and $7$-smooth. It is not $3$-smooth, because the set of primes at most $3$ is $\{2,3\}$, which omits the prime factor $5$. More generally, this work considers integers with $S_n\subseteq P$, where $P$ is any finite set of primes, not necessarily an initial segment. Mathlib's \texttt{factoredNumbers} and \texttt{smoothNumbers} characterize related arithmetic sets; its convention for \texttt{smoothNumbers k} uses factors strictly below $k$, so the $y$-smooth integers form \texttt{smoothNumbers (y+1)}~\cite{mathlibSmooth2026}. In Mathlib, \texttt{Nat.factorization} represents $F_n$ as a finitely supported function (Listing~\ref{lst:bg-extract}).
 
 \subsection{Binary words and integer logarithms}
 \label{sec:background-binary}
@@ -48,19 +48,19 @@ Algorithmic information theory characterizes the information content of an objec
  \end{cases}
  \label{eq:bg-complexity}
 \end{equation}
-Here $D(d)\downarrow=x$ means that the method produces $x$ from $d$. Complexity measures description length in bits, not execution time. In particular,
+In Equation~\eqref{eq:bg-complexity}, $D(d)\downarrow=x$ means that the method produces $x$ from $d$. Complexity measures description length in bits, not execution time. In particular,
 \begin{equation}
  D(d)\downarrow=x\quad\Longrightarrow\quad K_D(x)\le |d|.
  \label{eq:bg-description-upper}
 \end{equation}
-Complexitylib represents methods by a structure with a computation-valued \texttt{run} field, validity by the predicate \texttt{Produces}, and extended complexity by an infimum of valid description lengths in $\mathbb N_\infty=\mathbb N\cup\{\infty\}$~\cite{complexitylib2026}. The infimum of an empty family is infinity. Listings~\ref{lst:bg-description-method}, \ref{lst:bg-extended-complexity}, and~\ref{lst:bg-description-upper} reproduce the library interfaces and explain the upper-bound lemma in Appendix~\ref{app:foundations}.
+Complexitylib represents methods by a structure with a computation-valued \texttt{run} field, validity by the predicate \texttt{Produces}, and extended complexity by an infimum of valid description lengths in $\mathbb N_\infty=\mathbb N\cup\{\infty\}$~\cite{complexitylib2026}. The infimum of an empty family is infinity. Listings~\ref{lst:bg-description-method}, \ref{lst:bg-extended-complexity}, and~\ref{lst:bg-description-upper} reproduce the library interfaces and explain the lemma corresponding to Equation~\eqref{eq:bg-description-upper} in Appendix~\ref{app:foundations}.
 
 \subsection{The incompressibility principle}
 \label{sec:background-incompressibility}
 There are $2^L$ words of length $L$ and only $\sum_{j=0}^{L-1}2^j=2^L-1$ descriptions strictly shorter than $L$. The equality also holds for $L=0$, using an empty sum. Each description produces at most one object, so the pigeonhole principle implies that at least one word of length $L$ has no shorter description under any fixed deterministic method. Figure~\ref{fig:bg-counting} illustrates the discrepancy for $L=3$.
 \begin{figure}[htbp]
   \centering
-  \IfFileExists{figures/incompressibility_counting.pdf}{\includegraphics[width=0.94\linewidth]{figures/incompressibility_counting.pdf}}{\fbox{\parbox[c][5cm][c]{0.85\linewidth}{\centering Figure placeholder: counting short descriptions and length-three words.}}}
+  \IfFileExists{figures/incompressibility_counting.png}{\includegraphics[width=0.6\textwidth]{figures/incompressibility_counting.png}}{\fbox{\parbox[c][5cm][c]{0.6\textwidth}{\centering Figure placeholder: counting short descriptions and length-three words.}}}
   \caption{For length $L=3$, seven possible shorter descriptions cannot cover all eight length-three words under any deterministic description method. The missing word depends on the method; the count alone does not identify it.}
   \Description{The left column lists the empty word and all binary words of lengths one and two, seven in total. The right column lists all eight binary words of length three. The cardinality gap guarantees an uncovered word without specifying which one.}
   \label{fig:bg-counting}
@@ -71,7 +71,7 @@ Therefore
  \exists w\in\Sigma^*,\qquad |w|=L\ \land\ L\le K_D(w).
  \label{eq:bg-incompressibility}
 \end{equation}
-The statement guarantees existence rather than identifying a particular word. Complexitylib supplies the counting result, specialized in the project as follows.
+Equation~\eqref{eq:bg-incompressibility} guarantees existence rather than identifying a particular word. Complexitylib supplies the counting result, specialized in the project as follows.
 \begin{lstlisting}[style=leanreport,caption={Existence of incompressible words in the project.},label={lst:bg-incompressible}]
 theorem exists_incompressible_word
     (M : DescriptionMethod BinWord) (m : ℕ) :
@@ -80,11 +80,11 @@ theorem exists_incompressible_word
   M.exists_length_eq_le_ecomplexity m
 \end{lstlisting}
 
-The existential conclusion includes a length equality and a lower bound in the extended naturals. The incompressibility method uses these facts to derive a contradiction if the same method admits a shorter description of every word of that length. The method must be fixed before the word is chosen.
+The existential conclusion includes a length equality and a lower bound in the extended naturals. The incompressibility method uses these facts to derive a contradiction if the same method admits a shorter description of every word of that length. The method must be fixed before the word is chosen. The same counting argument also gives a quantitative statement: for each natural threshold $r$, the set of objects of complexity strictly below $r$ has cardinality strictly below $2^r$. Indeed, there are only $2^r-1$ binary descriptions shorter than $r$, regardless of whether some descriptions are invalid or yield the same output. Complexitylib formalizes this statement as \texttt{DescriptionMethod.encard\_setOf\_ecomplexity\_lt}. Section~\ref{sec:results} applies this result to words with restricted prime support.
 
 \subsection{Self-terminating codes and universality}
 \label{sec:background-self-terminating}
 A concatenation of canonical representations need not reveal their boundaries. For example, in little-endian order, $\operatorname{bin}(1)\mathbin{\|}\operatorname{bin}(2)=101=\operatorname{bin}(5)\mathbin{\|}\operatorname{bin}(0)$. Even knowing the number of entries does not resolve the ambiguity. A self-terminating code permits a decoder to recover an individual word and locate the beginning of the remaining tape. A prefix-free family has no codeword that is a proper prefix of another. The project verifies the stronger suffix-preserving round-trip property of its elementary code; it does not require the whole description method to be prefix-free.
 
 \label{sec:background-universality}
-The invariance theorem for a universal method $U$ provides $K_U(x)\le K_D(x)+c_D$ for computable methods simulated by $U$, with $c_D$ independent of $x$~\cite{li2019introduction}. Here both inequalities concern the same factorization-based method, so neither universality nor an additive simulation constant is required.
+The invariance theorem for a universal method $U$ provides $K_U(x)\le K_D(x)+c_D$ for computable methods simulated by $U$, with $c_D$ independent of $x$~\cite{li2019introduction}. Here both inequalities concern the same factorization-based method, so neither universality nor an additive simulation constant is required. In particular, a large relative complexity may simply mean that the decoder cannot produce the word at all; this is not evidence that the word has high complexity under a universal machine.

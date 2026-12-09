@@ -19,7 +19,7 @@ private def directDependencies (info : ConstantInfo) : List Name :=
   typeDeps ++ valueDeps ++ extraDeps
 \end{lstlisting}
 
-The function \texttt{getUsedConstants} returns the constant names referenced by an expression. The \texttt{value?} operation retrieves a body when one is available, allowing opaque bodies to be included. Inductive and recursor declarations require additional treatment because their associated constructors and reduction rules are not represented solely by ordinary definition bodies. Combining these sources yields the pending names to be inspected.
+The function \texttt{getUsedConstants} returns the constant names referenced by an expression. The \texttt{value?} operation retrieves a body when one is available, allowing opaque bodies to be included. Inductive and recursor declarations require additional treatment because their associated constructors and reduction rules are not represented solely by ordinary definition bodies. Combining these sources yields the pending names to be inspected. Listing~\ref{lst:audit-traverse} visits these names recursively until the reachable declaration graph is exhausted.
 
 \begin{lstlisting}[style=leanreport,caption={Traversal of reachable declarations with explicit error handling.},label={lst:audit-traverse}]
 private partial def collectDependencies
@@ -68,3 +68,7 @@ The \texttt{run\_cmd} command executes the following conditions at elaboration t
 
 The positive checks are deliberately complementary to the forbidden-name checks: the intended argument should not merely avoid the existing infinitude theorem but should also use the mathematical ingredients that motivate the formalization. These checks establish presence in the dependency closure, not a classification of all semantic roles played by every declaration.
 
+\subsubsection*{Audit of the restricted-support extension}
+The extension retains the original control and traversal. A second \texttt{run\_cmd} inspects each of the eight new theorems individually. Its additional forbidden declaration is \texttt{KolmogorovPrimes.infinite\_primes\_by\_incompressibility}. Thus the new existence results cannot merely reuse the earlier infinitude proof. The reconstruction target must reach the factorization product identity; subsequent targets must reach the relevant verified reconstruction, decoding or production results. The complexity upper bound must reach \texttt{ecomplexity\_le\_length} and the encoder-length estimate. The counting target must reach \texttt{encard\_setOf\_ecomplexity\_lt}, and the two existence targets must reach \texttt{exists\_length\_eq\_le\_ecomplexity}.
+
+For each target the command also invokes Lean's axiom collector and checks the same allowlist. The observed results are given in Table~\ref{tab:audit-observed}. All eight new checks passed in the reported local build. The check detects prohibited names in the inspected closure, not every logically equivalent mathematical argument. The counts are per target and are not additive.

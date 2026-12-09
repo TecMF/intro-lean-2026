@@ -131,3 +131,30 @@ Because the same suffix is returned, the result implies more than injectivity of
 
 \subsubsection*{Connection to incompressibility}
 The final declaration of \texttt{Basic.lean}, already presented in Listing~\ref{lst:bg-incompressible}, specializes the general library theorem to Boolean lists. It asserts the existence of a word of the specified length together with a lower bound in the extended naturals. Its proof consists of a direct application of \texttt{M.exists\_length\_eq\_le\_ecomplexity}; no witness is assumed externally. In the final theorem, \texttt{M} will be instantiated with the decoder constructed from the hypothetical finite list of primes. The representation and decoding properties established in this section will ensure that the resulting description is a valid program for that same method.
+
+\subsubsection*{Sentinel round trip}
+The sentinel identity in Section~\ref{sec:binary-encoding} is reproduced here in full. Induction proceeds on the Boolean list. The empty case evaluates the one-bit sentinel; in the cons case the sentinel ensures that the value of the tail is nonzero. Thus the canonical representation of the next bit followed by that tail is preserved.
+
+\begin{lstlisting}[style=leanreport,caption={Sentinel embedding and preservation of the original bits.},label={lst:sentinel-roundtrip}]
+def wordToNat (w : BinWord) : ℕ :=
+  decodeBin (w ++ [true])
+
+theorem bin_wordToNat (w : BinWord) :
+    bin (wordToNat w) = w ++ [true] := by
+  unfold wordToNat
+  induction w with
+  | nil =>
+    decide
+  | cons b bs ih =>
+    change bin (Nat.bit b (decodeBin (bs ++ [true]))) =
+      b :: (bs ++ [true])
+    have hk : decodeBin (bs ++ [true]) ≠ 0 := by
+      intro h
+      rw [h] at ih
+      have hlen := congrArg List.length ih
+      simp only [length_bin_zero, List.length_append,
+        List.length_cons, List.length_nil] at hlen
+      omega
+    unfold bin at ih ⊢
+    rw [Nat.bits_append_bit _ _ (fun h => (hk h).elim), ih]
+\end{lstlisting}

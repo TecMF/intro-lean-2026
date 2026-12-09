@@ -3,4 +3,5 @@
 import KolmogorovPrimes.Basic
 import KolmogorovPrimes.SelfTerminatingCode
 import KolmogorovPrimes.InfinitudePrimes
+import KolmogorovPrimes.SmoothNumberComplexity
 import KolmogorovPrimes.DependencyAudit
