@@ -1,22 +1,59 @@
-# Prime Factorization and Relative Kolmogorov Complexity in Lean 4
+# Formalizing the Relationship Between Prime Factorization and Relative Kolmogorov Complexity in Lean 4: Smooth Numbers and the Infinitude of Primes
 
 **Gabriel Resende Machado — INF2290 (2026.2), PUC-Rio.**
 
-Smooth numbers and the infinitude of primes via the incompressibility method.
+| Document | PDF | Source |
+| --- | --- | --- |
+| Report (article) | [docs/report/main.pdf](docs/report/main.pdf) | [docs/report/main.tex](docs/report/main.tex) |
+| Presentation (slides, Portuguese) | [docs/presentation/main.pdf](docs/presentation/main.pdf) | [docs/presentation/main.tex](docs/presentation/main.tex) |
 
 ## Objective
 
-Formalize, in Lean 4, a connection between prime factorization and relative Kolmogorov complexity. The construction starts from Exercise 9.1 of Schöning and Pruim's *Gems of Theoretical Computer Science*, Topic 9, which proves the infinitude of primes by incompressibility, and generalizes it to an arbitrary finite set of primes.
+Formalize, in Lean 4, a connection between prime factorization and relative Kolmogorov complexity, and derive from it results about smooth numbers and the infinitude of primes. The starting point is Exercise 9.1 of Schöning and Pruim's *Gems of Theoretical Computer Science*, Topic 9, which proves the infinitude of primes by the incompressibility method. Mathlib supplies the arithmetic and Complexitylib the description methods and incompressibility results.
 
-Each binary word is associated with a positive natural number through a sentinel bit. For a fixed finite set P of primes, the exponents of that number's factorization are written with a verified self-terminating code, and a fixed decoder reconstructs the word. Reconstruction only requires that P contain the prime factors of that particular number, not every prime. This local condition yields:
+Each binary word w of length L is associated with a positive natural number N(w) through a sentinel bit. For a fixed finite set P of primes, the exponents of the factorization of N(w) are written with a verified self-terminating code, and a fixed decoder reconstructs w from that code. The project proves that:
 
-1. an upper bound B = |P| · (2 · ⌊log₂ L⌋ + 3) on the relative complexity of length-L words whose associated number has all its prime factors in P;
-2. a prime divisor outside P for every word whose relative complexity exceeds B;
-3. fewer than 2^(B+1) words of length L whose associated number has prime support contained in P.
+1. if every prime factor of N(w) belongs to P, the complexity of w relative to this decoder is at most B = |P| · (2 · ⌊log₂ L⌋ + 3);
+2. if the relative complexity of w exceeds B, then N(w) has a prime divisor outside P;
+3. fewer than 2^(B+1) words of length L have all prime factors of N(w) in P;
+4. every finite set of primes omits some prime, hence `Set.Infinite {p : ℕ | Nat.Prime p}`.
 
-The infinitude of primes, `Set.Infinite {p : ℕ | Nat.Prime p}`, follows as an application of the construction: if the primes were finite, the exponent list would describe every sufficiently long word in fewer bits than its length, contradicting the existence of an incompressible word for the same method. No existing infinitude-of-primes theorem is used to close the argument.
+No existing infinitude-of-primes theorem is used to close the argument; a dependency audit checks this mechanically.
 
-The contribution is a reusable, mechanically checked integration of arithmetic and descriptive complexity, not a new estimate for the distribution of primes.
+## Why extend the proof to smooth numbers
+
+### Foundation: what smooth numbers are
+
+A positive integer is *y-smooth* when all its prime factors are at most y. This project uses the more general notion of an integer whose prime factors all belong to a given finite set P. For example, 360 = 2³ · 3² · 5:
+
+- with P = {2, 3, 5, 7}, the exponent list (3, 2, 1, 0) reconstructs 360, since the extra prime 7 has exponent zero;
+- with P = {2, 3}, it cannot be reconstructed, since 2³ · 3² = 72; the prime factor 5 is missing.
+
+So 360 is 5-smooth and 7-smooth, but not 3-smooth. Mathlib already defines these sets (`Nat.smoothNumbers`, `Nat.factoredNumbers`) and proves counting properties about them.
+
+### From the textbook proof to a working description
+
+In Exercise 9.1, one assumes that there are only finitely many primes p₁, …, pₖ. Then every number is determined by its exponent list, which is shorter than the binary word it represents, contradicting incompressibility. The description method in this argument exists only under a false hypothesis: no finite set contains every prime, so the method never describes anything outside the proof by contradiction.
+
+A closer look shows that the decoder never needs *every* prime. To reconstruct one particular number, it only needs a set P containing *that number's* prime factors. The global, false hypothesis "P contains all primes" can therefore be replaced by the local hypothesis "P contains the prime factors of N(w)", which is true for many words: exactly those whose associated number is smooth with respect to P. The same encoder and decoder then become a genuine description method, valid for every finite set of primes.
+
+### Purpose: what the extension answers
+
+The extension addresses the question: *what can be said about the descriptive complexity of a word when the prime factors of its associated number are restricted to a given set?* The answer has three parts, corresponding to items 1–3 of the objective:
+
+- **Smooth implies simple.** Words associated with P-smooth numbers have relative complexity at most B, which grows only logarithmically in L.
+- **Complex implies a new prime.** By contraposition, a word with relative complexity above B has a prime factor outside P.
+- **Smooth words are rare.** Since there are few short descriptions, there are few such words. For P = {2, 3} and L = 64, B = 30, so fewer than 2³¹ of the 2⁶⁴ words of length 64 qualify, a fraction below 2⁻³³.
+
+The infinitude of primes becomes a corollary instead of the only goal: for any finite P, an incompressible word of sufficiently large length must have a prime factor outside P.
+
+### Contribution
+
+- **A formal bridge between two libraries.** The project connects prime factorization (Mathlib) with relative descriptive complexity (Complexitylib) through verified functional programs and proofs. A search of the pinned revisions of both libraries found no declaration relating the two; this search is not an exhaustive survey of existing formalizations.
+- **Reusable components.** The reconstruction, decoding, complexity bound and counting theorems are stated for an arbitrary finite set of primes, so they can serve further formal incompressibility arguments.
+- **Verified methodology.** The original infinitude proof is unchanged, and each of the eight new theorems is audited separately to confirm that it uses the intended arithmetic and complexity results and no identified infinitude theorem.
+
+The contribution is the mechanically checked integration, not new number theory. The complexity is relative to the fixed decoder, not to a universal machine. The cardinality bound is conservative: directly counting exponent tuples gives at most (L + 1)^|P| words, which is 65² = 4,225 in the example above, and Mathlib contains sharper arithmetic estimates. The infinitude of primes and the counting argument are classical results and are not claimed as new.
 
 ## Active modules
 
@@ -53,7 +90,7 @@ All modules compile in the pinned environment (see [Setup and build](#setup-and-
 
 The dependency audit passes for all nine targets: the original theorem `KolmogorovPrimes.infinite_primes_by_incompressibility` and the eight theorems listed above. For every target, Lean reports only `propext`, `Classical.choice` and `Quot.sound`; no target depends on `sorryAx`, on an identified Mathlib infinitude theorem or, for the extension, on the original infinitude theorem.
 
-The article describing the formalization is in [docs/report](docs/report), and a Portuguese study guide covering every declaration is in [docs/study](docs/study). The older weak prime number theorem and iterated coding work is outside the current scope and remains available in Git history.
+The [report](docs/report/main.pdf) describes the formalization in detail, the [presentation](docs/presentation/main.pdf) contains the slides, and a Portuguese study guide covering every declaration is in [docs/study](docs/study). The older weak prime number theorem and iterated coding work is outside the current scope and remains available in Git history.
 
 ## Setup and build
 
@@ -219,6 +256,7 @@ This is a reproducible metaprogramming check against identified forbidden depend
 
 ## References
 
+- G. R. Machado, [*Formalizing the Relationship Between Prime Factorization and Relative Kolmogorov Complexity in Lean 4: Smooth Numbers and the Infinitude of Primes*](docs/report/main.pdf), INF2290 report, PUC-Rio, 2026. [Presentation](docs/presentation/main.pdf).
 - U. Schöning and R. Pruim, [*Gems of Theoretical Computer Science*, Topic 9](docs/references/schoning_topic9_kolmogorov_complexity.pdf), Springer, 1998.
 - [Mathlib](https://github.com/leanprover-community/mathlib4).
 - [Complexitylib](https://github.com/cslib-community/complexitylib).
