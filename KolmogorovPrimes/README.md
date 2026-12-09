@@ -5,7 +5,7 @@
 | Document | PDF | Source |
 | --- | --- | --- |
 | Report (article) | [docs/report/main.pdf](docs/report/main.pdf) | [docs/report/main.tex](docs/report/main.tex) |
-| Presentation (slides, Portuguese) | [docs/presentation/main.pdf](docs/presentation/main.pdf) | [docs/presentation/main.tex](docs/presentation/main.tex) |
+| Presentation (slides) | [docs/presentation/main.pdf](docs/presentation/main.pdf) | [docs/presentation/main.tex](docs/presentation/main.tex) |
 
 ## Objective
 
