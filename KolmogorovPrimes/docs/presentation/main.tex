@@ -350,7 +350,6 @@
             \setlength{\belowdisplayskip}{4pt}
 
             A positive integer $n$ is $y$-smooth if all its prime factors are at most $y$, that is,
-
             \[
                 S_n \subseteq
                 \{p\in\mathcal{P}:p\leq y\}.
@@ -362,12 +361,143 @@
             \]
             the integer $360$ is $5$-smooth
             (and also $7$-smooth), but it is not $3$-smooth.
-
             \medskip
-
             More generally, this work considers any fixed finite prime set $P$ satisfying $S_n\subseteq P$.
 
         \end{tcolorbox}
+
+    \end{columns}
+
+\end{frame}
+
+\begin{frame}{Binary Words and Integer Logarithms}
+    \small
+    \medskip
+    Let $\Sigma=\{0,1\}$ and let
+    $w=(b_0,\ldots,b_{L-1})\in\Sigma^*$ be a binary
+    word of length $L$.
+
+    In the \textit{little-endian} representation,
+    bits are ordered from least to most significant:
+
+    \begin{equation}
+        V(w)=\sum_{i=0}^{L-1}b_i2^i.
+    \end{equation}
+
+    \vspace{-2mm}
+    \begin{columns}[c, onlytextwidth]
+        \column{0.42\textwidth}
+
+        \setbeamerfont{caption}{size=\scriptsize}
+        \begin{figure}
+            \centering
+            \includegraphics[
+                width=\linewidth
+            ]{figures/little_endian.png}
+            \caption{Little-endian evaluation of a binary word.}
+            \label{fig:little_endian}
+        \end{figure}
+
+        \column{0.04\textwidth}
+
+        \centering
+        {\color{pucblue!40}\vrule width 0.6pt height 0.40\textheight}
+
+        \column{0.53\textwidth}
+
+        \begin{tcolorbox}[
+            pucbox,
+            title=Binary Length and Integer Logarithms,
+            fonttitle=\small,
+            left=5pt, right=5pt, top=3pt, bottom=3pt
+        ]
+
+            \footnotesize
+            \raggedright
+            \setlength{\abovedisplayskip}{3pt}
+            \setlength{\belowdisplayskip}{3pt}
+
+            Let $\operatorname{bin}(n)$ denote the canonical
+            binary representation of $n$, and define
+
+            \[
+                \ell(n)=
+                \begin{cases}
+                    0, & n=0,\\
+                    \lfloor\log_2 n\rfloor, & n>0.
+                \end{cases}
+            \]
+
+            Then,
+
+            \[
+                |\operatorname{bin}(n)|=\ell(n)+1
+                \quad (n>0).
+            \]
+
+            For example, $\ell(13)=3$ and
+            $|\operatorname{bin}(13)|=4$.
+
+        \end{tcolorbox}
+
+    \end{columns}
+
+\end{frame}
+
+\begin{frame}{Self-Terminating Codes and Ambiguity Encoding}
+
+    \small
+    \medskip
+    Concatenating binary representations does not
+    necessarily preserve their individual boundaries,
+    even when the number of encoded elements is known.
+    
+    \medskip
+    For example, using little-endian representations:
+
+    \begin{equation}
+        \underbrace{1}_{\operatorname{bin}(1)}
+        \mathbin{\|}
+        \underbrace{01}_{\operatorname{bin}(2)}
+        =
+        \underbrace{101}_{\operatorname{bin}(5)}
+        \mathbin{\|}
+        \underbrace{\varepsilon}_{\operatorname{bin}(0)}.
+    \end{equation}
+
+    \begin{columns}[c, onlytextwidth]
+
+        \column{0.48\textwidth}
+
+        \setbeamerfont{caption}{size=\scriptsize}
+        \begin{figure}
+            \centering
+            \includegraphics[
+                width=0.8\linewidth
+            ]{figures/ambiguous_concatenation.png}
+            \caption{Different exponent lists may produce
+            identical binary concatenations.}
+            \label{fig:ambiguous_concatenation}
+        \end{figure}
+
+        \column{0.04\textwidth}
+
+        \centering
+        {\color{pucblue!40}\vrule width 0.6pt height 0.40\textheight}
+
+        \column{0.48\textwidth}
+
+        \setbeamerfont{caption}{size=\scriptsize}
+        \begin{figure}
+            \centering
+            \includegraphics[
+                width=\linewidth
+            ]{figures/little_endian_ambiguity.png}
+            \caption{Trailing zeros do not change the
+            little-endian value, so the value alone does not
+            determine the word length.}
+            \label{fig:little_endian_ambiguity}
+        \end{figure}
 
     \end{columns}
 
