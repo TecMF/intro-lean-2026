@@ -9,7 +9,7 @@
 
 ## Objective
 
-Formalize, in Lean 4, a connection between prime factorization and relative Kolmogorov complexity, and derive from it results about smooth numbers and the infinitude of primes. The starting point is Exercise 9.1 of Schöning and Pruim's *Gems of Theoretical Computer Science*, Topic 9, which proves the infinitude of primes by the incompressibility method. Mathlib supplies the arithmetic and Complexitylib the description methods and incompressibility results.
+Formalize, in Lean 4, a connection between prime factorization and relative Kolmogorov complexity, and derive from it results about smooth numbers and the infinitude of primes. The starting point is Exercise 9.1 of Schöning and Pruim's [*Gems of Theoretical Computer Science*, Topic 9](docs/references/schoning_topic9_kolmogorov_complexity.pdf), which proves the infinitude of primes by the incompressibility method. Mathlib supplies the arithmetic and Complexitylib the description methods and incompressibility results.
 
 Each binary word w of length L is associated with a positive natural number N(w) through a sentinel bit. For a fixed finite set P of primes, the exponents of the factorization of N(w) are written with a verified self-terminating code, and a fixed decoder reconstructs w from that code. The project proves that:
 
