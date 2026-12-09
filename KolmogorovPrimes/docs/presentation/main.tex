@@ -76,6 +76,7 @@
     {∀}{{$\forall$}}1
     {∃}{{$\exists$}}1
     {∈}{{$\in$}}1
+    {∉}{{$\notin$}}1
     {⊆}{{$\subseteq$}}1
     {∧}{{$\wedge$}}1
     {∨}{{$\vee$}}1
@@ -174,7 +175,7 @@
     \medskip
     \begin{figure}
         \centering
-        \includegraphics[width=0.95\textwidth]{figures/kolmogorov_examples.png}
+        \includegraphics[width=0.88\textwidth]{figures/kolmogorov_examples.png}
         \caption{\footnotesize{Regularity vs. Randomness in Kolmogorov Complexity: algorithmic incompressibility as the true measure of randomness.}}
         \label{fig:kolmogorov_examples}
     \end{figure}
@@ -515,7 +516,9 @@
     \begin{figure}
         \centering
         \includegraphics[
-            width=0.8\textwidth
+            width=0.8\textwidth,
+            height=0.70\textheight,
+            keepaspectratio
         ]{figures/formalization_architecture.png}
 
         \caption{\scriptsize{
@@ -545,7 +548,7 @@
         \centering
         \includegraphics[
             width=0.85\textwidth,
-            height=0.36\textheight,
+            height=0.34\textheight,
             keepaspectratio
         ]{figures/sentinel_bit.png}
         \vspace{-0.8em}
@@ -624,7 +627,7 @@
         \centering
         \includegraphics[
             width=0.90\textwidth,
-            height=0.3\textheight,
+            height=0.28\textheight,
             keepaspectratio
         ]{figures/prime_exponent_representation.png}
         \vspace{-5mm}
@@ -681,7 +684,7 @@
         \centering
         \includegraphics[
             width=0.90\textwidth,
-            height=0.30\textheight,
+            height=0.25\textheight,
             keepaspectratio
         ]{figures/self_terminating_encoding.png}
         \vspace{-5mm}
@@ -776,7 +779,7 @@
         \centering
         \includegraphics[
             width=0.95\textwidth,
-            height=0.3\textheight,
+            height=0.25\textheight,
             keepaspectratio
         ]{figures/verified_encoding_decoding.png}
         \vspace{-3mm}
@@ -1155,6 +1158,305 @@
             (h_primes : ∀ p ∈ P, Nat.Prime p) :
             (smoothWords P L).encard < (2 : ℕ∞) ^ (primeDescriptionBound P L + 1)
     \end{lstlisting}
+
+\end{frame}
+
+\begin{frame}[fragile]{Infinitude of Primes}
+    \medskip
+    \small
+
+    Let $P$ be an arbitrary finite set of primes,
+    $k=|P|$, and $D_P$ the corresponding fixed
+    description method.
+
+    \begin{columns}[T, onlytextwidth]
+
+        \column{0.48\textwidth}
+
+        \footnotesize
+        \raggedright
+        \setlength{\abovedisplayskip}{2pt}
+        \setlength{\belowdisplayskip}{2pt}
+
+        \textbf{Step 1: Choosing a Length}\\[2pt]
+        Choose a length $L$ large enough that
+        \[
+            B_P(L)=k(2\ell(L)+3)<L.
+        \]
+        A formally verified choice is $L=2^{4k+4}$.
+
+        \smallskip
+        \textbf{Step 2: Incompressibility}\\[2pt]
+        There exists a word $w$ such that
+        \[
+            |w|=L,\qquad K_{D_P}(w)\geq L.
+        \]
+
+        \column{0.04\textwidth}
+
+        \centering
+        {\color{pucblue!40}\vrule width 0.6pt height 0.30\textheight}
+
+        \column{0.48\textwidth}
+
+        \footnotesize
+        \raggedright
+        \setlength{\abovedisplayskip}{2pt}
+        \setlength{\belowdisplayskip}{2pt}
+
+        \textbf{Step 3: External Prime Factor}\\[2pt]
+        Combining both inequalities,
+        \[
+            B_P(L)<L\leq K_{D_P}(w).
+        \]
+        By the contrapositive of the
+        relative complexity bound,
+        \[
+            \exists p\in\mathcal{P}:\;
+            p\mid N(w)\land p\notin P.
+        \]
+        Thus, every finite set of primes
+        omits at least one prime.
+
+    \end{columns}
+
+    \begin{tcolorbox}[
+        pucbox,
+        title=Infinitude of Primes,
+        fonttitle=\footnotesize,
+        top=2pt, bottom=2pt,
+        before skip=2pt, after skip=1pt
+    ]
+
+        \footnotesize
+
+        If $\mathcal{P}$ were finite, taking $P=\mathcal{P}$
+        gives a contradiction. Hence,
+        $\boxed{|\mathcal{P}|=\infty.}$
+
+    \end{tcolorbox}
+
+    \begin{lstlisting}[
+        language=Lean4,
+        numbers=left,
+        numberstyle=\tiny\color{gray},
+        numbersep=6pt,
+        xleftmargin=14pt,
+        framexleftmargin=12pt,
+        basicstyle=\ttfamily\scriptsize\color{pucblue!90!black},
+        columns=fullflexible,
+        keepspaces=true,
+        gobble=8
+    ]
+        theorem exists_prime_outside_finset_by_incompressibility
+            (P : Finset ℕ) (h_primes : ∀ p ∈ P, Nat.Prime p) :
+            ∃ p : ℕ, Nat.Prime p ∧ p ∉ P
+
+        theorem infinite_primes_by_incompressibility :
+            Set.Infinite {p : ℕ | Nat.Prime p}
+    \end{lstlisting}
+
+\end{frame}
+
+% =========================================================================
+\section[Verification and Audit]{Verification and Audit}
+% =========================================================================
+
+\begin{frame}[fragile]{Verification and Dependency Audit}
+    \medskip
+    \small
+
+    Since Mathlib already provides a proof of the infinitude
+    of primes, kernel verification alone does not establish
+    whether the intended proof strategy was followed.
+
+    \begin{columns}[c, onlytextwidth]
+
+        \column{0.48\textwidth}
+
+        \setbeamerfont{caption}{size=\scriptsize}
+        \begin{figure}
+            \centering
+            \includegraphics[
+                width=\linewidth,
+                height=0.32\textheight,
+                keepaspectratio
+            ]{figures/dependency_audit.png}
+            \vspace{-3mm}
+            \caption{Dependency traversal and positive
+            control experiment.}
+            \label{fig:dependency_audit}
+        \end{figure}
+
+        \column{0.04\textwidth}
+
+        \centering
+        {\color{pucblue!40}\vrule width 0.6pt height 0.30\textheight}
+
+        \column{0.48\textwidth}
+
+        \begin{tcolorbox}[
+            pucbox,
+            title=Verification Results,
+            colframe=green!50!black,
+            colback=green!8,
+            coltitle=white,
+            fonttitle=\footnotesize,
+            left=4pt, right=4pt, top=2pt, bottom=2pt
+        ]
+
+            \footnotesize
+            \raggedright
+            \setlength{\leftmargini}{1.2em}
+
+            \begin{itemize}
+                \setlength{\itemsep}{1pt}
+                \item \textbf{4,071} successful build jobs;
+                \item \textbf{9/9} theorem audits passed;
+                \item No listed forbidden dependencies;
+                \item All required mathematical
+                      dependencies detected;
+                \item No unauthorized axioms.
+            \end{itemize}
+
+        \end{tcolorbox}
+
+    \end{columns}
+
+    \begin{tcolorbox}[
+        pucbox,
+        title=Axioms Used by the Nine Target Theorems,
+        fonttitle=\footnotesize,
+        top=2pt, bottom=2pt,
+        before skip=4pt, after skip=4pt
+    ]
+
+        \footnotesize
+
+        {\scriptsize
+        \renewcommand{\arraystretch}{1.0}
+        \begin{tabular}{@{}>{\ttfamily}l@{\hspace{1em}}l@{}}
+            propext          & Logically equivalent propositions are equal. \\
+            Classical.choice & Selects an element of any nonempty type,
+                               non-constructively. \\
+            Quot.sound       & Equivalent representatives are equal
+                               in a quotient type. \\
+            \color{gray}sorryAx
+                             & \color{gray}Accepts a proposition without
+                               proof \textemdash{} \textbf{not detected}.
+        \end{tabular}\par}
+
+    \end{tcolorbox}
+
+    {\centering
+    \scriptsize
+    The audit establishes compliance with a finite dependency
+    policy, not logical independence.\par}
+
+\end{frame}
+
+% =========================================================================
+\section[Final Considerations]{Final Considerations}
+% =========================================================================
+
+\begin{frame}{Final Considerations}
+    \medskip
+    \small
+
+    This work establishes a mechanically verified relationship
+    between prime factorization and relative Kolmogorov
+    complexity in Lean 4.
+
+    \vspace{-0.4em}
+
+    \begin{columns}[T, onlytextwidth]
+
+        \column{0.53\textwidth}
+
+        \begin{tcolorbox}[
+            pucbox,
+            title=Main Contributions,
+            fonttitle=\footnotesize,
+            equal height group=final,
+            left=4pt, right=4pt, top=2pt, bottom=2pt
+        ]
+
+            \footnotesize
+            \raggedright
+            \setlength{\leftmargini}{1.2em}
+
+            \begin{itemize}
+                \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+                \item Verified encoding and decoding
+                      based on prime factorization;
+                \item Generalized reconstruction under
+                      restricted prime support;
+                \item Relative complexity and
+                      smooth-word cardinality bounds;
+                \item Infinitude of primes through
+                      incompressibility;
+                \item Dependency and axiom auditing.
+            \end{itemize}
+
+        \end{tcolorbox}
+
+        \column{0.03\textwidth}
+
+        \column{0.44\textwidth}
+
+        \begin{tcolorbox}[
+            colback=red!5!white,
+            colframe=red!70!black,
+            title=Limitations,
+            fonttitle=\footnotesize,
+            equal height group=final,
+            left=4pt, right=4pt, top=2pt, bottom=2pt
+        ]
+
+            \footnotesize
+            \raggedright
+            \setlength{\leftmargini}{1.2em}
+            \setbeamercolor{itemize item}{fg=red!70!black}
+
+            \begin{itemize}
+                \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+                \item Complexity relative to a
+                      specialized description method;
+                \item Conservative cardinality
+                      estimates;
+                \item No claim of mathematical
+                      novelty for classical results.
+            \end{itemize}
+
+        \end{tcolorbox}
+
+    \end{columns}
+
+    \begin{tcolorbox}[
+        colback=green!5!white,
+        colframe=green!45!black,
+        title=Future Work,
+        fonttitle=\footnotesize,
+        left=4pt, right=4pt, top=2pt, bottom=2pt,
+        before skip=6pt
+    ]
+
+        \footnotesize
+        \raggedright
+        \setlength{\leftmargini}{1.2em}
+        \setbeamercolor{itemize item}{fg=green!45!black}
+
+        \begin{itemize}
+            \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+            \item Explore more compact self-terminating codes;
+            \item Formalize and compare direct arithmetic
+                  counting bounds;
+            \item Investigate universal description methods
+                  and quantitative prime-distribution
+                  estimates through incompressibility.
+        \end{itemize}
+
+    \end{tcolorbox}
 
 \end{frame}
 
