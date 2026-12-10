@@ -1,0 +1,74 @@
+\appendixpart{Dependency-Audit Implementation}{app:audit}
+\subsubsection*{Traversal of the declaration graph}
+The audit represents each declaration by its name. For each visited declaration it collects names occurring in its type and available body, including opaque bodies, and also accounts for the associated inductive declarations and recursor rules. The relevant extraction procedure is shown in Listing~\ref{lst:audit-direct}.
+
+\begin{lstlisting}[style=leanreport,caption={Extraction of direct declaration dependencies.},label={lst:audit-direct}]
+private def directDependencies (info : ConstantInfo) : List Name :=
+  let typeDeps := info.type.getUsedConstants.toList
+  let valueDeps :=
+    match info.value? (allowOpaque := true) with
+    | some value => value.getUsedConstants.toList
+    | none => []
+  let extraDeps :=
+    match info with
+    | .inductInfo val => val.all ++ val.ctors
+    | .recInfo val =>
+      val.all ++ val.rules.flatMap (fun rule =>
+        rule.ctor :: rule.rhs.getUsedConstants.toList)
+    | _ => []
+  typeDeps ++ valueDeps ++ extraDeps
+\end{lstlisting}
+
+The function \texttt{getUsedConstants} returns the constant names referenced by an expression. The \texttt{value?} operation retrieves a body when one is available, allowing opaque bodies to be included. Inductive and recursor declarations require additional treatment because their associated constructors and reduction rules are not represented solely by ordinary definition bodies. Combining these sources yields the pending names to be inspected. Listing~\ref{lst:audit-traverse} visits these names recursively until the reachable declaration graph is exhausted.
+
+\begin{lstlisting}[style=leanreport,caption={Traversal of reachable declarations with explicit error handling.},label={lst:audit-traverse}]
+private partial def collectDependencies
+    (env : Lean.Kernel.Environment)
+    (todo : List Name)
+    (seen : Std.HashSet Name) : Except String (Std.HashSet Name) := do
+  match todo with
+  | [] => return seen
+  | name :: rest =>
+    if seen.contains name then
+      collectDependencies env rest seen
+    else
+      match env.find? name with
+      | none => throw s!"Cannot inspect declaration: {name}"
+      | some info =>
+        if let .axiomInfo _ := info then
+          unless allowedAxioms.contains name do
+            throw s!"Unexpected axiom or unavailable proof body: {name}"
+        collectDependencies env
+          (directDependencies info ++ rest) (seen.insert name)
+\end{lstlisting}
+
+The pending list \texttt{todo} initially contains the target name. The set \texttt{seen} prevents repeated visits and avoids revisiting cycles among associated inductive declarations and recursors. If the pending list is empty, the function returns the visited set. If a name has already been seen, it is skipped. Otherwise the function retrieves its declaration from the kernel environment, checks that any axiom is permitted, adds the name to the visited set and places its direct dependencies on the pending list.
+
+The return type \texttt{Except String (Std.HashSet Name)} distinguishes a successful inspection from an error. In particular a missing declaration or unexpected axiom does not silently disappear from the result. The file deliberately uses the non-\texttt{module} import behavior to permit inspection of imported proof bodies. The traversal is implemented as a \texttt{partial def} used by metaprogramming; it is not a termination theorem about a general graph traversal nor part of the mathematical proof.
+
+
+
+\subsubsection*{Audit policy and control experiment}
+The forbidden names are explicitly enumerated in Listing~\ref{lst:audit-policy}. They comprise the identified Mathlib infinitude declarations and aliases used by the policy; the check makes no claim that all equivalent statements can be detected by name.
+
+\begin{lstlisting}[style=leanreport,caption={Axiom allowlist and identified forbidden dependencies.},label={lst:audit-policy}]
+private def allowedAxioms : List Name :=
+  [`propext, `Classical.choice, `Quot.sound]
+
+private def forbidden : List Name :=
+  [`Nat.exists_infinite_primes,
+   `Nat.not_bddAbove_setOfPred_prime,
+   `Nat.infinite_setOfPred_prime,
+   `Nat.Primes.infinite,
+   `Nat.not_bddAbove_setOf_prime,
+   `Nat.infinite_setOf_prime]
+\end{lstlisting}
+
+The \texttt{run\_cmd} command executes the following conditions at elaboration time. First, the traversal begins at the existing Mathlib declaration \texttt{Nat.infinite\_setOfPred\_prime}, and must reach \texttt{Nat.exists\_infinite\_primes}. This control checks that the method can detect a known indirect dependency rather than merely reading the outer statement. Second, traversal from the project's target must not contain any name in \texttt{forbidden}. Third, the same closure must contain the intended ingredients: \texttt{Nat.prod\_factorization\_pow\_eq\_self}, \\ \texttt{DescriptionMethod.exists\_length\_eq\_le\_ecomplexity}, and \\ \texttt{DescriptionMethod.ecomplexity\_le\_length}, with the Complexitylib namespace qualified in the implementation. Finally, Lean's own \texttt{collectAxioms} result is checked against the axiom allowlist independently of the custom traversal. The command raises an error if any condition is violated.
+
+The positive checks are deliberately complementary to the forbidden-name checks: the intended argument should not merely avoid the existing infinitude theorem but should also use the mathematical ingredients that motivate the formalization. These checks establish presence in the dependency closure, not a classification of all semantic roles played by every declaration.
+
+\subsubsection*{Audit of the restricted-support extension}
+The extension retains the original control and traversal. A second \texttt{run\_cmd} inspects each of the eight new theorems individually. Its additional forbidden declaration is \texttt{KolmogorovPrimes.infinite\_primes\_by\_incompressibility}. Thus the new existence results cannot merely reuse the earlier infinitude proof. The reconstruction target must reach the factorization product identity; subsequent targets must reach the relevant verified reconstruction, decoding or production results. The complexity upper bound must reach \texttt{ecomplexity\_le\_length} and the encoder-length estimate. The counting target must reach \texttt{encard\_setOf\_ecomplexity\_lt}, and the two existence targets must reach \texttt{exists\_length\_eq\_le\_ecomplexity}.
+
+For each target the command also invokes Lean's axiom collector and checks the same allowlist. The observed results are given in Table~\ref{tab:audit-observed}. All eight new checks passed in the reported local build. The check detects prohibited names in the inspected closure, not every logically equivalent mathematical argument. The counts are per target and are not additive.

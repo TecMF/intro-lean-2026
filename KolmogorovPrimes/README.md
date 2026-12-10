@@ -1,171 +1,263 @@
-# Formalizing the Weak Prime Number Theorem and Its Iterated Refinements via Kolmogorov Complexity
+# Formalizing the Relationship Between Prime Factorization and Relative Kolmogorov Complexity in Lean 4: Smooth Numbers and the Infinitude of Primes
 
-**Assignee: Gabriel Resende Machado — INF2290 (2026.2).**
+**Gabriel Resende Machado — INF2290 (2026.2), PUC-Rio.**
 
----
+| Document | PDF | Source |
+| --- | --- | --- |
+| Report (article) | [docs/report/main.pdf](docs/report/main.pdf) | [docs/report/main.tex](docs/report/main.tex) |
+| Presentation (slides) | [docs/presentation/main.pdf](docs/presentation/main.pdf) | [docs/presentation/main.tex](docs/presentation/main.tex) |
 
-## Main Objective
+## Objective
 
-The main objective of this project is to **prove the Weak Prime Number Theorem (Weak PNT) in Lean 4** using the **Incompressibility Method** from Kolmogorov complexity. The proof is complete, step by step, and sorry-free:
+Formalize, in Lean 4, a connection between prime factorization and relative Kolmogorov complexity, and derive from it results about smooth numbers and the infinitude of primes. The starting point is Exercise 9.1 of Schöning and Pruim's [*Gems of Theoretical Computer Science*, Topic 9](docs/references/schoning_topic9_kolmogorov_complexity.pdf), which proves the infinitude of primes by the incompressibility method. Mathlib supplies the arithmetic and Complexitylib the description methods and incompressibility results.
 
-$$
-\pi(n) \ge \frac{n}{C\,(\log_2 n)^2} \quad\Longleftrightarrow\quad p_m \le C \cdot m\,(\log_2 m)^2.
-$$
+Each binary word w of length L is associated with a positive natural number N(w) through a sentinel bit. For a fixed finite set P of primes, the exponents of the factorization of N(w) are written with a verified self-terminating code, and a fixed decoder reconstructs w from that code. The project proves that:
 
-The formalization follows the incompressibility argument in its primary reference, Schöning & Pruim, [*Gems of Theoretical Computer Science*, Topic 9](docs/references/schoning_topic9_kolmogorov_complexity.pdf). The argument is a **"proof by decompressor"**. An incompressible integer $n$ is factored as $n = p_m \cdot k$, so $n$ is fully described by the pair $\langle m, k\rangle$. If primes were scarce, the index $m$ would be small, and the pair would compress $n$ below its Kolmogorov complexity, which is a contradiction. In the literature, this argument usually appears as a semi-formal sketch. The sketch glosses over boundary ambiguity when bit strings are concatenated, and it relies on real-valued identities such as $\log_2(n/p) = \log_2 n - \log_2 p$. The formalization checks each of these steps mechanically.
+1. if every prime factor of N(w) belongs to P, the complexity of w relative to this decoder is at most B = |P| · (2 · ⌊log₂ L⌋ + 3);
+2. if the relative complexity of w exceeds B, then N(w) has a prime divisor outside P;
+3. fewer than 2^(B+1) words of length L have all prime factors of N(w) in P;
+4. every finite set of primes omits some prime, hence `Set.Infinite {p : ℕ | Nat.Prime p}`.
 
-Proving the Weak PNT required building several intermediate components in Lean 4 (detailed under [Key Contributions](#key-contributions)):
+No existing infinitude-of-primes theorem is used to close the argument; a dependency audit checks this mechanically.
 
-1. an arithmetic–information bridge between natural numbers and binary words;
-2. a hierarchy of prefix-free (self-terminating) codes with verified unique decodability;
-3. the injective reconstruction $n = p_m \cdot k$ and the discrete reduction from bounds on $p_m$ to bounds on $\pi(n)$;
-4. the Core Bit-Balance Inequality, which links Kolmogorov incompressibility to the bit length of the prime index.
+## Why extend the proof to smooth numbers
 
-With the same machinery, the formalization also proves the **iterated refinement** $p_m = \mathcal{O}\big(m \log_2 m\,(\log_2\log_2 m)^2\big)$, which comes from compressing the prefix-free header a second time.
+### Foundation: what smooth numbers are
 
-Developed as the final project for **INF2290 (Formalization in Lean)** at **PUC-Rio**.
+A positive integer is *y-smooth* when all its prime factors are at most y. This project uses the more general notion of an integer whose prime factors all belong to a given finite set P. For example, 360 = 2³ · 3² · 5:
 
-### Enabling Challenge: Bridging Mathlib and Complexitylib
+- with P = {2, 3, 5, 7}, the exponent list (3, 2, 1, 0) reconstructs 360, since the extra prime 7 has exponent zero;
+- with P = {2, 3}, it cannot be reconstructed, since 2³ · 3² = 72; the prime factor 5 is missing.
 
-The proof needs primitives from two libraries that are not connected to each other:
+So 360 is 5-smooth and 7-smooth, but not 3-smooth. Mathlib already defines these sets (`Nat.smoothNumbers`, `Nat.factoredNumbers`) and proves counting properties about them.
 
-* **Mathlib** (`Mathlib.NumberTheory.PrimeCounting`) provides primes, `Nat.nth`, and `Nat.log`, but has no notion of Kolmogorov complexity.
-* **Complexitylib** (`Cslib.Kolmogorov`) provides abstract Kolmogorov complexity over bit strings, but has no arithmetic encodings or self-terminating codes.
+### From the textbook proof to a working description
 
-Building a `sorry`-free bridge between them required solving three problems:
+In Exercise 9.1, one assumes that there are only finitely many primes p₁, …, pₖ. Then every number is determined by its exponent list, which is shorter than the binary word it represents, contradicting incompressibility. The description method in this argument exists only under a false hypothesis: no finite set contains every prime, so the method never describes anything outside the proof by contradiction.
 
-* **Dynamic injectivity over binary words:** a variable-length `BinWord := List Bool` must decode uniquely through a hierarchy of self-terminating codes, without boundary errors or lookahead during structural induction.
-* **Precise discrete integer estimation:** the proofs use exact inequalities over $\mathbb{N}$, such as the superadditivity $\lfloor\log_2 p\rfloor + \lfloor\log_2 k\rfloor \le \lfloor\log_2 (p\cdot k)\rfloor$, so that quotient bits cancel without real-number approximations.
-* **Formal non-vacuity:** the incompressibility hypothesis (`h_incomp`) is shown to be satisfiable, so the theorems are not vacuously true.
+A closer look shows that the decoder never needs *every* prime. To reconstruct one particular number, it only needs a set P containing *that number's* prime factors. The global, false hypothesis "P contains all primes" can therefore be replaced by the local hypothesis "P contains the prime factors of N(w)", which is true for many words: exactly those whose associated number is smooth with respect to P. The same encoder and decoder then become a genuine description method, valid for every finite set of primes.
 
----
+### Purpose: what the extension answers
 
-## Key Contributions
+The extension addresses the question: *what can be said about the descriptive complexity of a word when the prime factors of its associated number are restricted to a given set?* The answer has three parts, corresponding to items 1–3 of the objective:
 
-1. **Complete Weak PNT Formalization (`InfinitudePrimes.lean`, `PrimeReconstruction.lean`, `WeakPNT.lean`):** A mechanical, `sorry`-free proof that builds up to the Weak PNT in four steps:
-   * **Qualitative warm-up:** infinitude of primes via exponent-tuple compression;
-   * **Analytic reduction:** a discrete proof that upper bounds on $p_m$ transfer to lower bounds on $\pi(n)$, with no real-valued calculus;
-   * **Weak PNT:** the Core Bit-Balance Inequality $\lfloor\log_2 p_m\rfloor \le \vert\text{enc}_m\vert + c$, which yields the explicit bound $p_m < 2^{c+5}(m+1)(\lfloor\log_2 m\rfloor + 2)^2$, i.e. $\pi(n) = \Omega(n/\log_2^2 n)$;
-   * **Iterated refinement:** $p_m = \mathcal{O}(m \log_2 m (\log_2\log_2 m)^2)$, obtained from the iterated prefix-free code.
-2. **Constructive Hierarchy of Self-Terminating Codes (`SelfTerminatingCode.lean`):** Three prefix-free encoding schemes that let two integers share one binary tape without boundary ambiguity:
-   * **Elementary Bit-Doubling Code (`bar`):** a total, lookahead-free flag-prefixed construction with $\vert{}\overline{w}\vert{} = 2\vert{}w\vert{} + 1$;
-   * **Compact Length-Prefixed Code (`code`):** $\text{code}(w) = \overline{\text{bin}(\vert{}w\vert{})}w$, with $\vert{}\text{code}(w)\vert{} \le \vert{}w\vert{} + 2\lfloor\log_2 \vert{}w\vert{}\rfloor + 3$;
-   * **Iterated Length-Prefixed Code (`code2`):** $\text{code}_2(w) = \text{code}(\text{bin}(\vert{}w\vert{}))w$, which reduces the header overhead to $\lfloor\log_2 \vert{}w\vert{}\rfloor + 2\lfloor\log_2(\lfloor\log_2 \vert{}w\vert{}\rfloor + 1)\rfloor + 4$;
-   * Full mechanical proofs of unique decodability (`bar_append_inj`, `code_append_inj`, `code2_append_inj`). The higher layers are proved by composition and need no extra induction.
-3. **Arithmetic–Information Bridge (`Basic.lean`):** Connects canonical little-endian binary representations of natural numbers (`Nat.bits` / `bin`) to `List Bool` (`BinWord`). It proves injectivity through an explicit left-inverse decoder (`decodeBin`) and establishes the exact bit-length identity $\vert{}\text{bin}(n)\vert{} = \lfloor\log_2 n\rfloor + 1$ for $n > 0$. It also connects to Complexitylib's `ENat`-valued `DescriptionMethod.ecomplexity`.
-4. **[Technical Report](docs/report/main.pdf) (ACM format):** A short paper that walks through the formalization step by step:
-   * **Introduction:** the "proof by decompressor" intuition, why step-by-step formal verification is needed, the library-bridging friction points, and the module architecture;
-   * **Background:** asymptotic upper and lower bounds and the $p_m \leftrightarrow \pi(n)$ duality; Classical vs. Weak PNT; Kolmogorov complexity as compression; incompressibility via the Pigeonhole Principle; the prefix-free concatenation problem; and the hierarchy of self-terminating codes;
-   * **Tools & Methodology:** a module-by-module tour of the five Lean files;
-   * **Verified Results:** compositional prefix-free injectivity, the Core Bit-Balance Inequality, the compact and iterated logarithmic bounds, the exponential bridge to the Weak PNT, and non-vacuity of the hypotheses. It also shows how the computability assumption is isolated in the explicit constant $c$ (`h_desc`);
-   * **Final Considerations & Future Work:** Elias $\omega$-coding for $k$-th iterated bounds, a concrete Invariance Theorem in CSLib, and a reusable incompressibility framework.
+- **Smooth implies simple.** Words associated with P-smooth numbers have relative complexity at most B, which grows only logarithmically in L.
+- **Complex implies a new prime.** By contraposition, a word with relative complexity above B has a prime factor outside P.
+- **Smooth words are rare.** Since there are few short descriptions, there are few such words. For P = {2, 3} and L = 64, B = 30, so fewer than 2³¹ of the 2⁶⁴ words of length 64 qualify, a fraction below 2⁻³³.
 
----
+The infinitude of primes becomes a corollary instead of the only goal: for any finite P, an incompressible word of sufficiently large length must have a prime factor outside P.
 
-## Why "Weak"? Encoding Overhead vs. Prime Bounds
+### Contribution
 
-The Weak PNT is off from the classical $\pi(n) \sim n/\ln n$ by one factor of $\log_2 n$. This gap is not a flaw in the method. It is exactly the bit cost of the **prefix-free header** needed to separate the prime index $m$ from the quotient $k = n/p_m$ on a single binary tape. Each more compact header in the code hierarchy yields a tighter bound on $p_m$. In the table below, $\ell(x) = \lfloor\log_2 x\rfloor$.
+- **A formal bridge between two libraries.** The project connects prime factorization (Mathlib) with relative descriptive complexity (Complexitylib) through verified functional programs and proofs. A search of the pinned revisions of both libraries found no declaration relating the two; this search is not an exhaustive survey of existing formalizations.
+- **Reusable components.** The reconstruction, decoding, complexity bound and counting theorems are stated for an arbitrary finite set of primes, so they can serve further formal incompressibility arguments.
+- **Verified methodology.** The original infinitude proof is unchanged, and each of the eight new theorems is audited separately to confirm that it uses the intended arithmetic and complexity results and no identified infinitude theorem.
 
-| Encoding Scheme (Lean 4) | Verified Codeword Length Bound | Implied Bound on $p_m$ |
-| :--- | :--- | :--- |
-| Elementary $\overline{w}$ — `bar (bin m)` | $2\ell(m) + 3$ | $\mathcal{O}(m^2)$ |
-| Compact — `code (bin m)` | $\ell(m) + 2\ell(\ell(m) + 1) + 4$ | $\mathcal{O}(m \log_2^2 m)$ — **Weak PNT** |
-| Iterated — `code2 (bin m)` | $\ell(m) + \ell(\ell(m)) + 2\ell(\ell(\ell(m))) + 5$ | $\mathcal{O}(m \log_2 m (\log_2\log_2 m)^2)$ |
+The contribution is the mechanically checked integration, not new number theory. The complexity is relative to the fixed decoder, not to a universal machine. The cardinality bound is conservative: directly counting exponent tuples gives at most (L + 1)^|P| words, which is 65² = 4,225 in the example above, and Mathlib contains sharper arithmetic estimates. The infinitude of primes and the counting argument are classical results and are not claimed as new.
 
----
+## Active modules
 
-## Repository Structure & Verified Theorems
+| Module | Responsibility |
+| --- | --- |
+| `Basic.lean` | Binary representation and decoding, bit-sentinel embedding of arbitrary words, length bounds, and the incompressibility theorem from Complexitylib. |
+| `SelfTerminatingCode.lean` | Elementary self-terminating code `bar`, its length, decoder and decoding correctness. |
+| `InfinitudePrimes.lean` | Prime factorization, exponent encoding and decoding, description method, growth inequality, and the unconditional infinitude theorem. |
+| `SmoothNumberComplexity.lean` | Restricted prime support: generalized reconstruction, relative complexity bound, prime factor outside a finite set, and cardinality of words with restricted prime support. |
+| `DependencyAudit.lean` | Build-time inspection of transitive proof dependencies for all nine audited theorems, a Mathlib control check, and axiom validation. |
 
-All five modules compile cleanly with **zero `sorry` axioms**:
+`Main.lean` defines the `kolmogorovprimes` executable, which only prints the project identification; the proofs are checked when the modules are elaborated.
 
-```text
-KolmogorovPrimes/
-├── KolmogorovPrimes/
-│   ├── Basic.lean                 # Canonical binary encoding, left-inverse decoder, Complexitylib bridge
-│   ├── SelfTerminatingCode.lean   # Prefix-free codes (bar, code, code2), length bounds, and injectivity
-│   ├── InfinitudePrimes.lean      # Exponent tuple encoding and Kolmogorov proof of infinite primes
-│   ├── PrimeReconstruction.lean   # Bivariate reconstruction (n = p_m * k) and analytic reduction for π(n)
-│   └── WeakPNT.lean               # Core Bit-Balance Inequality, Weak PNT, iterated bounds, exponential bridge
-├── KolmogorovPrimes.lean          # Root library module importing all verified files
-├── Main.lean                      # Verification entry point
-├── docs/report/                   # Technical report (ACM format, LaTeX + PDF)
-└── lakefile.toml                  # Lake build configuration and dependencies
-```
+## Restricted prime support
 
-### Summary of Main Formalized Results
+For a fixed finite set P of primes and a binary word w, `SmoothNumberComplexity.lean` replaces the hypothesis "P contains every prime" by the local hypothesis that the support of the factorization of `wordToNat w` is contained in P. It establishes the following theorems:
 
-| Module | Theorem Identifier | Mathematical Statement Verified |
-| :--- | :--- | :--- |
-| `Basic.lean` | `decodeBin_bin` / `bin_injective` | $\forall n \in \mathbb{N}, \text{decodeBin}(\text{bin}(n)) = n \implies \text{Injective}(\text{bin})$ |
-| `Basic.lean` | `length_bin_pos` / `length_bin_le` | $n \neq 0 \implies \|\text{bin}(n)\| = \lfloor\log_2 n\rfloor + 1$, and $\|\text{bin}(n)\| \le \lfloor\log_2 n\rfloor + 1$ for all $n$ |
-| `Basic.lean` | `exists_incompressible_word` | $\forall M, m, \exists w \in \{0,1\}^m, M.\text{ecomplexity}(w) \ge m$ |
-| `SelfTerminatingCode.lean` | `length_bar` / `bar_append_inj` | $\|\overline{w}\| = 2\|w\| + 1$ and $\overline{w_1}v_1 = \overline{w_2}v_2 \implies w_1 = w_2 \land v_1 = v_2$ |
-| `SelfTerminatingCode.lean` | `code_append_inj` / `length_code_le` | Prefix-free property of $\text{code}(w)$ and $\|\text{code}(w)\| \le \|w\| + 2\lfloor\log_2 \|w\|\rfloor + 3$ |
-| `SelfTerminatingCode.lean` | `code2_append_inj` / `length_code2_le` | Prefix-free property of $\text{code}_2(w)$ and iterated double-logarithmic length bound |
-| `InfinitudePrimes.lean` | `encodeExponents_inj_of_length_eq` | Equal-length exponent lists with equal encodings are equal: $\text{encodeExponents}(es_1) = \text{encodeExponents}(es_2) \implies es_1 = es_2$ |
-| `InfinitudePrimes.lean` | `exponent_le_log2_of_pow_dvd` | $n \neq 0 \land p \ge 2 \land p^e \mid n \implies e \le \lfloor\log_2 n\rfloor$ |
-| `InfinitudePrimes.lean` | `false_of_finite_prime_exponents` | Contradiction for incompressible $n$ under $k$ finite primes: $k(2\lfloor\log_2\lfloor\log_2 n\rfloor\rfloor + 3) + c < \lfloor\log_2 n\rfloor + 1 \implies \bot$ |
-| `PrimeReconstruction.lean` | `reconstructFromPrime_div` | $p_m \mid n \implies p_m \cdot (n / p_m) = n$ |
-| `PrimeReconstruction.lean` | `encodePairCode_inj` / `encodePairCode2_inj` | For $C \in \{\text{code}, \text{code}_2\}$: $C(\text{bin}(m_1))\,\text{bin}(k_1) = C(\text{bin}(m_2))\,\text{bin}(k_2) \implies m_1 = m_2 \land k_1 = k_2$ |
-| `PrimeReconstruction.lean` | `analytic_reduction_prime_bound` | $p_m \le m(\lfloor\log_2 m\rfloor)^2 \implies p_m \le \pi(p_m)(\lfloor\log_2 p_m\rfloor)^2$ |
-| `WeakPNT.lean` | `add_log2_le_log2_mul` | Superadditivity: $a, b \neq 0 \implies \lfloor\log_2 a\rfloor + \lfloor\log_2 b\rfloor \le \lfloor\log_2 (a \cdot b)\rfloor$ |
-| `WeakPNT.lean` | `log2_nthPrime_le_code_length` | Core Bit-Balance Inequality: $\lfloor\log_2 p_m\rfloor \le \vert\text{enc}_m\vert + c$ |
-| `WeakPNT.lean` | `log2_nthPrime_le_compact_code` | $\lfloor\log_2 p_m\rfloor \le \lfloor\log_2 m\rfloor + 2\lfloor\log_2(\lfloor\log_2 m\rfloor + 1)\rfloor + c + 4$ |
-| `WeakPNT.lean` | `value_bound_of_log2_compact_bound` | Exponential bridge: $\lfloor\log_2 p\rfloor \le \lfloor\log_2 m\rfloor + 2\lfloor\log_2(\lfloor\log_2 m\rfloor + 1)\rfloor + K \implies p < 2^{K+1}(m+1)(\lfloor\log_2 m\rfloor + 2)^2$ |
-| `WeakPNT.lean` | `nthPrime_lt_compact_code_bound` | **Weak PNT:** $p_m < 2^{c+5}(m + 1)(\lfloor\log_2 m\rfloor + 2)^2$ |
-| `WeakPNT.lean` | `log2_nthPrime_le_iterated_code` | $\lfloor\log_2 p_m\rfloor \le \lfloor\log_2 m\rfloor + \lfloor\log_2(\lfloor\log_2 m\rfloor + 1)\rfloor + 2\lfloor\log_2(\lfloor\log_2(\lfloor\log_2 m\rfloor + 1)\rfloor + 1)\rfloor + c + 5$ |
+| Theorem | Statement |
+| --- | --- |
+| `reconstruct_extract_eq_self_of_support_subset` | The exponent list over P reconstructs n whenever the prime support of n is contained in P. |
+| `decodePrimeWord_encode_of_support_subset` | The prime decoder inverts the prime encoder under the same condition. |
+| `primeDescriptionMethod_produces_of_support_subset` | The encoded tape is a valid description of w for the fixed method. |
+| `ecomplexity_le_primeDescriptionBound` | Relative extended complexity is at most B = `primeDescriptionBound P L`. |
+| `exists_prime_factor_outside_of_high_complexity` | Relative complexity above B implies a prime divisor of `wordToNat w` outside P. |
+| `encard_smooth_words_lt` | Fewer than 2^(B+1) length-L words have prime support restricted to P. |
+| `exists_word_with_prime_factor_outside` | If B < L, some word of length L has a prime divisor outside P. |
+| `exists_prime_outside_finset_by_incompressibility` | Every finite set of primes omits some prime. |
 
----
+The bound uses the total `Nat.log2` convention at L = 0. The complexity is relative to the fixed decoder, not to a universal machine, and may be infinite for words the decoder cannot produce. The cardinality bound is conservative, not a sharp smooth-number estimate. The last theorem does not invoke the original infinitude theorem, whose proof is unchanged. No mathematical novelty or upstream-library acceptance is claimed.
 
-## How to Build and Verify
+## Current status
 
-### Prerequisites
+All modules compile in the pinned environment (see [Setup and build](#setup-and-build)). Building the extension alone runs 2,713 Lake jobs; the complete build, including the extended audit, runs 4,071 jobs. These counts are build tasks, not numbers of theorems.
 
-* **Lean 4** and **Lake** (managed via [`elan`](https://github.com/leanprover/elan)). The exact compiler version is pinned in `lean-toolchain`.
+The dependency audit passes for all nine targets: the original theorem `KolmogorovPrimes.infinite_primes_by_incompressibility` and the eight theorems listed above. For every target, Lean reports only `propext`, `Classical.choice` and `Quot.sound`; no target depends on `sorryAx`, on an identified Mathlib infinitude theorem or, for the extension, on the original infinitude theorem.
 
-### Build Instructions
+The [report](docs/report/main.pdf) describes the formalization in detail, the [presentation](docs/presentation/main.pdf) contains the slides, and a Portuguese study guide covering every declaration is in [docs/study](docs/study). The older weak prime number theorem and iterated coding work is outside the current scope and remains available in Git history.
 
-1. Clone the repository:
+## Setup and build
+
+The steps below reproduce the build from scratch on Linux, macOS or Windows through WSL 2. Run every command in a POSIX shell.
+
+### 1. Prerequisites
+
+- `git` and `curl`.
+- About 12 GB of free disk space: about 8 GB for the project's `.lake` directory, 3 GB for the Lean toolchain in `~/.elan` and 0.5 GB for the Mathlib cache in `~/.cache/mathlib`.
+- A network connection for the first build, to download the toolchain, the dependencies and the precompiled Mathlib cache.
+- On Windows, use WSL 2 with a Linux distribution and follow the Linux steps inside it.
+
+The environment is fully pinned; the files `lean-toolchain` and `lake-manifest.json` are the source of truth:
+
+| Component | Version or revision |
+| --- | --- |
+| Lean and Lake | `leanprover/lean4:v4.36.0-rc2` |
+| Complexitylib | `fc70c51eddf647ccd145be50dde5c192c6e8bb12` |
+| CSLib | `bbd24fa3168878912552ee490c57775f5013e52d` |
+| Mathlib | `69552756cd8a2d2d48763cf7279fd814d6a1224d` |
+
+### 2. Install elan
+
+[elan](https://github.com/leanprover/elan) installs Lean and Lake and selects the version requested by each project's `lean-toolchain` file.
 
 ```bash
-git clone <YOUR_REPO_URL>
-cd KolmogorovPrimes
+curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o elan-init.sh
+sh elan-init.sh -y --default-toolchain none
+rm elan-init.sh
+source "$HOME/.elan/env"
+elan --version
 ```
 
-2. Fetch the precompiled Mathlib / Complexitylib cache (avoids compiling Mathlib from scratch):
+`--default-toolchain none` avoids installing an unrelated default version. The installer adds `~/.elan/bin` to the shell profile; `source` makes it available in the current shell. If `elan` is already installed, skip this step.
+
+### 3. Clone the repository
+
+The restricted-prime-support extension is on the `develop` branch.
+
+```bash
+git clone --branch develop https://github.com/gabrielrmachado/intro-lean-2026.git
+cd intro-lean-2026/KolmogorovPrimes
+```
+
+All remaining commands are run from this directory, which contains `lakefile.toml`.
+
+### 4. Install the pinned toolchain
+
+```bash
+lean --version
+```
+
+On the first call, elan downloads the version in `lean-toolchain`. The output must report `Lean (version 4.36.0-rc2, ...)`.
+
+### 5. Download the dependencies and the Mathlib cache
 
 ```bash
 lake exe cache get
 ```
 
-3. Build and verify all formal proofs:
+Lake first clones the dependencies at the revisions recorded in `lake-manifest.json` into `.lake/packages`, then `cache get` downloads precompiled Mathlib files. Without the cache, Mathlib is compiled locally, which takes much longer.
+
+Do not run `lake update`. `lakefile.toml` requests Complexitylib at `rev = "main"`; `lake update` would move it, and transitively CSLib and Mathlib, to their latest revisions, which may require a different Lean version and break the build.
+
+### 6. Build and check the proofs
 
 ```bash
 lake build
 ```
 
-4. Audit for completeness (verify zero sorry tokens):
+This elaborates every module, so a successful build means Lean's kernel accepted all proofs. Because the root module imports `DependencyAudit.lean`, the build also runs the dependency audit and prints its messages (see [Dependency audit](#dependency-audit)). The build ends with `Build completed successfully (4071 jobs).` With the Mathlib cache, it takes a few minutes on a typical machine.
+
+Warnings of the form ``imports `Mathlib...` from package `mathlib`, which is designed for use with the module system`` are expected and harmless: the project files do not use the `module` header, and `DependencyAudit.lean` must not use it (see [Dependency audit](#dependency-audit)).
+
+To build only one module, name it, for example `lake build KolmogorovPrimes.SmoothNumberComplexity`.
+
+Optionally, run the executable:
 
 ```bash
-grep -rn "sorry" KolmogorovPrimes/
+lake exe kolmogorovprimes
 ```
+
+Lake first replays the build messages and then prints `KolmogorovPrimes: infinitude of primes via incompressibility.`
+
+### 7. Troubleshooting
+
+- `lake` or `lean` not found: run `source "$HOME/.elan/env"` or open a new shell.
+- A different Lean version is reported: run the commands from the `KolmogorovPrimes` directory, so that its `lean-toolchain` is used, and check that no `elan override` is set (`elan show`).
+- Mathlib is compiled from source: the cache download failed or was skipped. Run `lake exe cache get` again before `lake build`.
+- Dependencies were modified accidentally, for example by `lake update`: restore the pinned files and rebuild from a clean state.
+
+  ```bash
+  git checkout -- lake-manifest.json lakefile.toml lean-toolchain
+  rm -rf .lake
+  lake exe cache get
+  lake build
+  ```
+
+### 8. Editor (optional)
+
+Install [VS Code](https://code.visualstudio.com/) with the `lean4` extension (`leanprover.lean4`) and open the `KolmogorovPrimes` folder, not the repository root, so that the extension finds `lakefile.toml`. Run step 5 before opening the Lean files to avoid compiling Mathlib in the editor.
+
+### 9. Build the report (optional)
+
+The article in `docs/report` uses the bundled `acmart` class (`docs/report/config`), `abntex2cite`, Libertine, newtx, Inconsolata and `latexmk`. A full TeX Live installation provides everything:
+
+```bash
+# Debian/Ubuntu
+sudo apt install texlive-full latexmk
+# Fedora
+sudo dnf install texlive-scheme-full latexmk
+# macOS
+brew install --cask mactex
+```
+
+For a smaller installation, these packages are sufficient:
+
+```bash
+# Debian/Ubuntu
+sudo apt install texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended \
+  texlive-fonts-extra texlive-publishers texlive-bibtex-extra latexmk
+# Fedora
+sudo dnf install texlive-scheme-basic texlive-collection-latexrecommended \
+  texlive-collection-latexextra texlive-collection-fontsrecommended \
+  texlive-collection-fontsextra texlive-collection-publishers latexmk
+```
+
+Then compile from the report directory:
+
+```bash
+cd docs/report
+latexmk -pdf main.tex
+```
+
+The output is `docs/report/main.pdf`. Without `latexmk`, run `pdflatex main`, `bibtex main`, `pdflatex main`, `pdflatex main`. See [docs/report/README.md](docs/report/README.md) for the report structure.
+
+## Dependency audit
+
+The root library imports `DependencyAudit.lean`, so the check runs when Lake elaborates that module. To run it explicitly, after `lake build`, from this project directory:
+
+```bash
+lake env lean KolmogorovPrimes/DependencyAudit.lean
+```
+
+The audit inspects the types and bodies of reachable declarations, including opaque proof bodies, with a visited set. It checks that the Mathlib control theorem reaches `Nat.exists_infinite_primes`, rejects known Mathlib infinitude statements and aliases in the project's proof, confirms the intended factorization and incompressibility dependencies, and checks the axiom allowlist (`propext`, `Classical.choice`, `Quot.sound`). Each of the eight extension theorems is audited separately with its own required dependencies, and must also avoid the project's original infinitude theorem. Missing declarations or unexpected axioms fail the check. The file intentionally does not use the `module` header, to retain access to imported private declaration bodies.
+
+A successful run prints, among the `#print axioms` output:
+
+```text
+Control passed: the existing Mathlib proof was detected.
+Dependency audit passed: 9170 declarations inspected.
+No listed Mathlib infinitude theorem occurs in the dependency closure.
+The intended factorization and incompressibility results were detected.
+Axioms reported by Lean: [propext, Classical.choice, Quot.sound]
+Extension audit passed: KolmogorovPrimes.reconstruct_extract_eq_self_of_support_subset; 5378 declarations inspected.
+...
+Restricted-prime-support extension: all eight dependency audits passed.
+```
+
+A failure is reported as an error and the command exits with a nonzero status. The declaration counts depend on the pinned library revisions.
+
+This is a reproducible metaprogramming check against identified forbidden dependencies, not a theorem of absolute logical independence.
 
 ## References
 
-* U. Schöning and R. Pruim, Gems of Theoretical Computer Science, Springer, 1998 (Topic 9: "Kolmogorov Complexity and the Incompressibility Method").
-
-* M. Li and P. Vitányi, An Introduction to Kolmogorov Complexity and Its Applications, 4th ed., Springer, 2019.
-
-* T. M. Apostol, Introduction to Analytic Number Theory, Springer, 1976.
-
-* T. M. Cover and J. A. Thomas, Elements of Information Theory, 2nd ed., Wiley-Interscience, 2006.
-
-* P. Elias, "Universal Codeword Sets and Representations of the Integers," IEEE Transactions on Information Theory, 21(2):194–203, 1975.
-
-* J. Avigad, K. Donnelly, D. Gray, and P. Raff, "A Formally Verified Proof of the Prime Number Theorem," ACM Transactions on Computational Logic, 9(1), 2007.
-
-* L. de Moura and S. Ullrich, "The Lean 4 Theorem Prover and Programming Language," CADE 2021, Springer.
-
-* The mathlib Community, "The Lean Mathematical Library," CPP 2020, ACM.
-
-* cslib-community/complexitylib and leanprover-community/mathlib4.
+- G. R. Machado, [*Formalizing the Relationship Between Prime Factorization and Relative Kolmogorov Complexity in Lean 4: Smooth Numbers and the Infinitude of Primes*](docs/report/main.pdf), INF2290 report, PUC-Rio, 2026. [Presentation](docs/presentation/main.pdf).
+- U. Schöning and R. Pruim, [*Gems of Theoretical Computer Science*, Topic 9](docs/references/schoning_topic9_kolmogorov_complexity.pdf), Springer, 1998.
+- [Mathlib](https://github.com/leanprover-community/mathlib4).
+- [Complexitylib](https://github.com/cslib-community/complexitylib).
+- [CSLib](https://github.com/leanprover/cslib).

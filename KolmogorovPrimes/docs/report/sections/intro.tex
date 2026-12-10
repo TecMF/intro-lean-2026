@@ -1,0 +1,29 @@
+\title[Prime Factorization and Relative Kolmogorov Complexity]{Formalizing the Relationship Between Prime Factorization and Relative Kolmogorov Complexity in Lean 4: Smooth Numbers and the Infinitude of Primes}
+
+\author{Gabriel Resende Machado}
+\affiliation{
+  \institution{ Department of Informatics - INF2290 - Pontifical Catholic University of Rio de Janeiro}
+  \city{Rio de Janeiro}
+  \country{Brazil}}
+\email{gabriel.machado@puc-rio.br}
+
+\begin{abstract}
+The incompressibility method establishes properties of finite objects by comparing the number of possible descriptions with the number of objects to be described. This work formalizes a connection between prime factorization and relative Kolmogorov complexity in Lean 4. Given a fixed finite set of primes, binary words are associated with positive natural numbers, and the exponents of their prime factorizations are represented by a verified self-terminating code. Reconstruction requires only that the set contain the prime factors of the associated number. This condition yields a uniform upper bound on the relative complexity of such words, from which the existence of a prime divisor outside the set and an upper bound on the cardinality of words with restricted prime support are derived. The infinitude of primes follows as an application of the construction. Mathlib provides the arithmetic foundations, while Complexitylib provides the description-method abstraction and the incompressibility results. The complete project builds successfully, and a dependency audit of nine theorems detects the intended mathematical dependencies, no identified Mathlib infinitude theorem, and no axiom outside the standard classical allowlist. The contribution is a reusable, mechanically checked integration of arithmetic and descriptive complexity, rather than a new asymptotic estimate for prime distribution.
+\end{abstract}
+
+\keywords{Kolmogorov Complexity, Incompressibility Method, Prime Factorization, Smooth Numbers, Lean 4, Formal Verification}
+\maketitle
+
+\section{Introduction}
+\label{sec:introduction}
+The infinitude of prime numbers is a classical result of elementary number theory. Euclid's argument is already formalized in Mathlib~\cite{hardy2008introduction,mathlibPrimeInfinite2026}. An alternative demonstration, presented in Exercise~9.1 of Sch\"oning and Pruim~\cite{schoning1998gems}, connects this result with algorithmic information theory. If there were only finitely many primes, their factorization exponents would provide a short description of every sufficiently long binary word, contradicting incompressibility.
+
+The central observation of this work is that the construction underlying this argument does not require a finite set containing all primes. To recover a particular positive integer, it suffices to know a finite set containing its prime factors and the corresponding exponents. This leads to a more general question: \emph{what can be inferred about the descriptive complexity of a binary word when the prime factors of its associated integer are restricted to a given set?}
+
+Answering this question in a proof assistant requires an information-preserving association between words and integers, a code with identifiable boundaries, and a proof that the arithmetic and binary decoding procedures compose correctly. A further requirement is to relate the resulting description length to the complexity relative to the same fixed decoder. These obligations are the focus of the formalization.
+
+The objective is to establish this relationship in Lean 4 and derive three consequences: (i) an upper bound on relative descriptive complexity, (ii) the existence of a prime factor outside the prescribed set when the complexity exceeds that bound, and (iii) a cardinality bound for words with restricted prime support. The infinitude of primes is then recovered from incompressibility. Mathlib and Complexitylib supply the arithmetic and information-theoretic foundations, respectively~\cite{mathlib2020,complexitylib2026}; the construction connects them through verified functional programs and proofs. The work also includes a dependency audit to distinguish checking a theorem from checking that a particular proof strategy was used.
+
+Mathlib already formalizes smooth numbers and their counting properties, as well as quantitative bounds for prime counting, and CSLib Frontier contains elementary prime-counting estimates~\cite{mathlibSmooth2026,mathlibChebyshev2026,cslibPrimeCounting2026}. \emph{The contribution is therefore not a stronger number-theoretic estimate, but a formal bridge between prime factorization and relative descriptive complexity; a search of the pinned revisions of Mathlib and Complexitylib found no declaration relating the two, although this search is not an exhaustive survey of existing formalizations.} Unlike the textbook exercise, the description method accepts any finite set of primes containing the prime factors of the word. A single verified construction thus yields consequences (i)--(iii), with a complexity bound that grows only logarithmically in the word length, and the infinitude of primes as a corollary. The original theorem and the eight extension theorems are audited individually. Because these components are stated for arbitrary finite sets of primes, they can be reused in further formal incompressibility arguments.
+
+The remainder of the report is organized as follows. Section~\ref{sec:background} introduces the theoretical concepts. Section~\ref{sec:methodology} develops the construction and its mathematical consequences alongside the Lean implementation. Section~\ref{sec:verification} reports the verification and dependency audit. Section~\ref{sec:conclusion} presents the final considerations and future directions. The appendices contain the auxiliary declarations and their proof explanations.

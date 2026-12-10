@@ -1,7 +1,7 @@
--- This module serves as the root of the `KolmogorovPrimes` library.
--- Import modules here that should be built as part of the library.
+-- Root module: imports the mathematical formalization and its build-time
+-- dependency audit. The mathematical proof does not depend on the audit.
 import KolmogorovPrimes.Basic
 import KolmogorovPrimes.SelfTerminatingCode
-import KolmogorovPrimes.PrimeReconstruction
-import KolmogorovPrimes.WeakPNT
 import KolmogorovPrimes.InfinitudePrimes
+import KolmogorovPrimes.SmoothNumberComplexity
+import KolmogorovPrimes.DependencyAudit

@@ -1,0 +1,5 @@
+\section*{Appendices}
+The appendices supplement Section~\ref{sec:methodology} with the auxiliary declarations and their proof explanations in the original module context. Declarations already displayed in the main text are referenced rather than repeated.
+\newcounter{reportappendix}
+\renewcommand{\thereportappendix}{\Roman{reportappendix}}
+\newcommand{\appendixpart}[2]{\refstepcounter{reportappendix}\subsection*{Appendix \thereportappendix\ -- #1}\label{#2}}

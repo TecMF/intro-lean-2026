@@ -1,0 +1,47 @@
+% Include in the preamble, before \begin{document}.
+\usepackage{listings}
+\lstdefinestyle{leanreport}{
+  basicstyle=\ttfamily\small,
+  morekeywords={abbrev,def,structure,where,noncomputable,theorem,by,fun,match,with,induction,exact,open,namespace},
+  sensitive=true,
+  morecomment=[l]{--},
+  keywordstyle=\bfseries\color{blue!55!black},
+  commentstyle=\itshape\color{black!60},
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  breaklines=true,
+  breakatwhitespace=false,
+  frame=single,
+  rulecolor=\color{black!25},
+  xleftmargin=0.6em,
+  xrightmargin=0.6em,
+  aboveskip=0.8em,
+  belowskip=0.8em,
+  literate=
+    {∞}{{\ensuremath{{}_{\infty}}}}1
+    {ℕ}{{\ensuremath{\mathbb{N}}}}1
+    {α}{{\ensuremath{\alpha}}}1
+    {→}{{\ensuremath{\to}}}1
+    {∃}{{\ensuremath{\exists}}}1
+    {∀}{{\ensuremath{\forall}}}1
+    {∧}{{\ensuremath{\land}}}1
+    {≤}{{\ensuremath{\le}}}1
+    {≠}{{\ensuremath{\ne}}}1
+    {∈}{{\ensuremath{\in}}}1
+    {∉}{{\ensuremath{\notin}}}1
+    {∣}{{\ensuremath{\mid}}}1
+    {⨅}{{\ensuremath{\bigsqcap}}}1
+    {⊤}{{\ensuremath{\top}}}1
+    {₂}{{\ensuremath{_{2}}}}1
+    {₁}{{\ensuremath{_{1}}}}1
+    {·}{{\ensuremath{\cdot}}}1
+    {⊢}{{\ensuremath{\vdash}}}1
+    {×}{{\ensuremath{\times}}}1
+    {⊆}{{\ensuremath{\subseteq}}}1
+    {←}{{\ensuremath{\leftarrow}}}1
+    {⟨}{{\ensuremath{\langle}}}1
+    {⟩}{{\ensuremath{\rangle}}}1
+    {≥}{{\ensuremath{\ge}}}1
+    {↔}{{\ensuremath{\leftrightarrow}}}1
+}
