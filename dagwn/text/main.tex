@@ -1,0 +1,431 @@
+\documentclass[11pt]{article}
+\usepackage[dvips]{graphicx}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+% \usepackage[portuges,brazilian]{babel}
+\usepackage[T1]{fontenc}
+
+\usepackage[title,titletoc]{appendix}
+\usepackage{graphicx}
+\usepackage{color}
+\usepackage{float}
+\usepackage{tabularx}
+\usepackage{indentfirst}
+\usepackage{hyperref}
+\usepackage{pdfpages}
+\usepackage{fancybox}
+\usepackage{setspace}
+\usepackage{amsmath, amssymb, amsthm}
+
+% ----------------------------------------
+% Usuários
+% Pacotes dos autores
+
+%\usepackage{blindtext}
+\usepackage[T1]{fontenc}
+
+
+
+%\usepackage[square,numbers]{natbib}
+%\usepackage[hyphens]{url}
+\usepackage[table,dvipsnames,xcdraw]{xcolor}  % tabela do cronograma
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+
+\usepackage{pdflscape}  %landscape no pdf tb....  estava só no texto.
+\def\rot{\rotatebox}  % rotacionar texto em x raus  \rot{angle}{content}
+\usepackage{afterpage} % página na horizontal quebrada...
+\usepackage{float}  % controle nas imagnes e tabelas
+\usepackage{placeins} % barreiras
+
+\usepackage{graphicx}
+\usepackage{pgfgantt}
+\usepackage{xcolor}
+\usepackage[normalem]{ulem} % para riscar textos
+\usepackage{color,soul} % highlight
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+\usepackage{multicol}% http://ctan.org/pkg/multicols
+\usepackage{graphicx}% http://ctan.org/pkg/graphicx
+
+
+%-- SUBFIGURE ----------------------------------------------------------------
+\usepackage{subfigure}
+
+\makeatletter
+\renewcommand{\thesubfigure}{(\alph{subfigure})}% (a) -> a
+%\renewcommand{\@thesubfigure}{\thesubfigure\hskip\subfiglabelskip}% a -> a)
+\makeatother
+
+% ----------------------------------------
+% page layout
+\setlength{\oddsidemargin}{0.5cm} \setlength{\textwidth}{15cm}
+\setlength{\topmargin}{-1.5cm} \setlength{\textheight}{22.3cm}%{24.7cm}
+
+% ----------------------------------------
+% capa layout
+\newenvironment{capalayout}{
+    % \setlength{\oddsidemargin}{0.0cm}
+    \setlength{\topmargin}{-3.0cm}
+    \setlength{\footskip}{0cm}
+    \thispagestyle{empty}
+} 
+
+% ----------------------------------------
+% data config
+\newcommand{\MCCSeqAno}{12/2026}
+\newcommand{\TituloCapa}{Wordnet (IS-A relation) and graph theory}
+\newcommand{\MesTexto}{Dec}
+\newcommand{\AnoYYYY}{2026}
+\newcommand{\AutorANome}{Aluna: Carolina Santos}
+\newcommand{\AutorBNome}{Professor: Edward Hermann}
+\newcommand{\AutorCNome}{Professor: Guilherme Lima}
+
+% optional
+\newcommand{\InstitutionA}{FGV}
+\newcommand{\InstitutionB}{Outra Instituição de fora (Opcional)}
+% ----------------------------------------
+
+\begin{document}
+%% Capa
+\input{src/capa.tex}
+% ----------------------------------------
+
+% ----------------------------------------
+% TOC (optional)
+\renewcommand{\contentsname}{Table of Contents}
+\renewcommand{\appendixname}{Annex}
+\tableofcontents
+\newpage
+% ----------------------------------------
+
+\pagenumbering{arabic} \setcounter{page}{1}
+
+\section{WordNet: A Lexical Database for English}
+
+WordNet is a lexical database for English developed at Princeton in the
+1980s under George Miller, motivated by the observation that human
+lexical memory appears to be organized by meaning rather than
+alphabetically. Instead of listing words, it groups them into
+\emph{synsets} (sets of synonyms expressing a single concept) and links
+synsets by explicit semantic relations.
+
+In Wordnet a Hypernymy is the relation of generality between concepts. A synset $g$ is
+a \emph{hypernym} of a synset $c$ when $c$ denotes a kind of $g$, so that
+every $c$ is also a $g$: \emph{furniture} is a hypernym of \emph{chair},
+and \emph{chair} of \emph{armchair}. The relation is directed from the
+specific to the general, and the same edge read in the opposite direction
+is \emph{hyponymy}---\emph{chair} is a hyponym of \emph{furniture}. In
+the hierarchy, hypernyms sit above their hyponyms: a synset's hypernym is
+its parent, its hyponyms are its children, and the relation is
+irreflexive, asymmetric, and transitive, since no concept is a kind of
+itself, a kind of a kind is a kind, and the two directions cannot both
+hold. Two synsets sharing a hypernym are \emph{co-hyponyms}
+(\emph{chair} and \emph{bed} under \emph{furniture})
+
+Beyond hypernymy, WordNet encodes \emph{meronymy}, the part--whole
+relation (\emph{back} is a meronym of \emph{chair}); \emph{antonymy},
+holding between lexical items of opposite meaning (\emph{hot} and
+\emph{cold}); and \emph{entailment}, holding between verbs when one
+activity necessarily accompanies another (\emph{snoring} entails
+\emph{sleeping}).
+
+The result is a machine-readable semantic network used for word-sense
+disambiguation, information retrieval, and natural language processing
+generally. Because its hierarchy is explicit, formal, and rooted, it is
+also a natural object of mechanization. 
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{src/ref.png}
+  \caption{An example for wordnet. Source: https://www.w3.org/2001/sw/BestPractices/WNET/wordnet-sw-20040713.html.}
+  \label{fig:ref}
+\end{figure}
+
+\section{What is Graph Theory}
+
+A \emph{graph} is a pair $G = (V, E)$ consisting of a set of
+\emph{vertices} $V$ and a set of \emph{edges}
+$E \subseteq \binom{V}{2}$, where each edge is a pair of vertices and representing a relation between them.
+
+\subsection{Directed, undirected, and mixed graphs}
+
+An edge may be formalised in two ways: as an \emph{unordered} pair
+$\{u,v\} \subseteq V$, encoding a symmetric relation, or as an
+\emph{ordered} pair $(u,v) \in V \times V$, encoding a directed one.
+Correspondingly, a graph is called \emph{undirected} when its edge set is
+a subset of $\binom{V}{2}$, \emph{directed} (or a \emph{digraph}) when it
+is a subset of $V \times V$ its elements being called \emph{arcs} rather than edges, and a \emph{mixed graph} when it carries both. A point worth pointing is that undirectedness is not a
+separate species of object but a \emph{property} of a digraph.
+
+\begin{proposition}
+Let $V$ be a set. There is a bijection between undirected graphs on $V$
+and symmetric, loop-free digraphs on $V$, given by
+\[
+  E \;\longmapsto\; \tilde{E} = \{\, (u,v) \mid \{u,v\} \in E \,\}.
+\]
+\end{proposition}
+
+\subsection{Edge Weights}
+
+An unweighted graph records only \emph{whether} two vertices are related in a directed or undirected manner. But a weighted graph usually displays a magnitude (i.e a distance, a cost, a strength) between a pair of edges.
+
+\begin{definition}[Weighted graph]
+A \emph{weighted graph} is a triple $G = (V, E, w)$ where $(V,E)$ is a
+graph and $w \colon E \to \mathbb{R}$ assigns a real \emph{weight} to each edge.
+\end{definition}
+
+The weight extends from edges to paths by summation: for a path
+$\pi = v_0, \dots, v_n$ we set $w(\pi) = \sum_{i=0}^{n-1} w(v_i,v_{i+1})$, and the \emph{distance} between $u$ and $v$ is the least weight of a path between them, $d_G(u,v) = \min_\pi w(\pi)$. The unweighted case is the constant weight $w \equiv 1$, under which path weights count edges.
+
+Weights are usually taken non-negative, since a negative edge makes the
+minimum ill-defined whenever it lies on a cycle: one can then loop and
+decrease the total without bound.
+
+\begin{proposition}[Weighted paths are additive along a tree]
+In a weighted tree, the path between any two vertices is unique, so the
+distance is attained by that path alone: if $x$ lies on the path from
+$u$ to $v$, then $d(u,v) = d(u,x) + d(x,v)$.
+\end{proposition}
+
+\subsection{Trees and Strict Orders}
+In Wordnet we have hierarchical relationships, where parent node are hypernyms of their child nodes and subsequent children, therefore a hierarchy, this is what forms Hypernyms and Hyponyms. But first to understand the graph constraints that allow this structure we must first define the constraints needed to be assured when instantiating this type of graph.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{src/xx.png}
+  \caption{An example for trees and graphs. Source:https://diffstudy.com/graph-vs-tree-data-structures/}
+  \label{fig:ref}
+\end{figure}
+
+
+\begin{definition}[Tree]
+A \emph{tree} is a connected acyclic undirected graph. A \emph{rooted
+tree} is a tree together with a distinguished vertex $r$, the \emph{root}.
+If the tree is directed, we call it an \emph{arborescence} (or
+\emph{directed rooted tree}) when $r$ reaches every vertex and no vertex
+reaches $r$; orienting the edges of an undirected tree away from $r$
+always yields one.
+\end{definition}
+\par 
+\begin{definition}[Strict order]
+A relation $R$ on a set $V$ is
+\begin{itemize}
+  \item \emph{irreflexive} if $\forall v.\ \lnot R(v,v)$;
+  \item \emph{asymmetric} if $\forall u,v.\ R(u,v) \implies \lnot R(v,u)$;
+  \item \emph{transitive} if $\forall u,v,w.\ R(u,v) \land R(v,w) \implies R(u,w)$.
+\end{itemize}
+A relation that is irreflexive and transitive is a \emph{strict partial
+order}.
+\end{definition}
+\par 
+\begin{definition}[Transitive closure]
+The \emph{transitive closure} $R^{+}$ of $R$ is the smallest relation
+containing $R$ and closed under the rule
+$R^{+}(u,v) \land R^{+}(v,w) \implies R^{+}(u,w)$. Equivalently, $R^{+}$
+is generated \emph{inductively} by the two rules
+\[
+  \frac{R(u,v)}{R^{+}(u,v)} \qquad\qquad
+  \frac{R^{+}(u,v) \quad R(v,w)}{R^{+}(u,w)}
+\]
+i.e.\ $R^{+}(u,v)$ holds exactly when $u$ reaches $v$ by a finite chain
+of $R$-steps.
+\end{definition}
+
+\begin{remark}[Transitivity is a property of the closure, not the edge relation]
+Transitivity must be asserted of $R^{+}$, not of the immediate relation
+$R$ that generates it. If $R$ holds only between a vertex and its
+\emph{direct} successors, a parent and its immediate children, or a
+synset and its immediate hypernyms, then $R(u,v) \land R(v,w)$ says
+nothing about $R(u,w)$: a grandchild is not a child, and a grandparent is
+not a direct hypernym. The transitivity axiom is therefore not an
+additional constraint on $R$ but the \emph{induction principle} of
+$R^{+}$, and every transitivity proof is an induction on the derivation
+of $R^{+}(u,v)$. Consequently, when we say the hypernym relation is a
+strict partial order we mean its transitive closure is; $R$ itself is
+merely irreflexive and asymmetric.
+\end{remark}
+
+\begin{proposition}
+In a rooted tree, $\prec$ is a strict partial order.
+\end{proposition}
+\begin{proof}
+Irreflexive by definition. If $u \prec v$ and $v \prec w$, the unique
+paths place $u$ on the route to $w$, so $u \prec w$; transitivity holds.
+Acyclicity of the tree forbids $u \prec v$ and $v \prec u$ together, so
+$\prec$ is asymmetric.
+\end{proof}
+
+\subsection{Hypernymy and Hyponymy}
+\emph{Hypernymy} is the relation of generality: $g$ is a hypernym of $c$
+when $c$ denotes a kind of $g$ (e.g.\ \emph{furniture} of \emph{chair}).
+Read in the opposite direction it is \emph{hyponymy}. The relation is
+irreflexive, asymmetric, and transitive. Two synsets sharing a hypernym
+are \emph{co-hyponyms} (\emph{chair} and \emph{bed} under
+\emph{furniture}); co-hyponymy is symmetric and irreflexive but not
+transitive, so it is not an order.
+
+\begin{proposition}[Hypernymy is a strict partial order]
+\label{prop:hypernym}
+$H$ is irreflexive, asymmetric, and transitive.
+\end{proposition}
+\begin{proof}
+\emph{Irreflexive:} no synset is a proper kind of itself. \emph{Transitive:}
+if $c$ is a kind of $g$ and $g$ is a kind of $h$, then $c$ is a kind of
+$h$, so $(c,h) \in H$. \emph{Asymmetric:} if $(c,g)$ and $(g,c)$ both held,
+transitivity would give $(c,c) \in H$, contradicting irreflexivity.
+\end{proof}
+
+\begin{proposition}[Hyponymy is the inverse relation]
+\label{prop:hyponym}
+Define the hyponymy relation $H^{-1} = \{(g,c) \mid (c,g) \in H\}$, so
+that $(g,c) \in H^{-1}$ means $c$ is a hyponym (a kind) of $g$. Then
+$H^{-1}$ is also a strict partial order, and $H^{-1}$ is antisymmetric
+with $H$ in the sense that $(c,g) \in H \iff (g,c) \in H^{-1}$.
+\end{proposition}
+\begin{proof}
+The equivalence is the definition of inverse relation. Irreflexivity and
+transitivity transfer to $H^{-1}$ because they are invariant under
+reversal: $(g,g) \in H^{-1}$ would give $(g,g) \in H$, and
+$(g,c), (c,d) \in H^{-1}$ gives $(d,c), (c,g) \in H$, hence
+$(d,g) \in H$ by transitivity of $H$, i.e.\ $(g,d) \in H^{-1}$.
+Asymmetry follows as in Proposition~\ref{prop:hypernym}.
+\end{proof}
+
+\section{Lean Formalization}
+Formalization of graphs can be done in many ways, we can cite \cite{Kementzey} as reference for a thesis over formalization of graphs and \cite{Matlib} for overall graph functions and simpler and optimized implementation of graphs (not that readable though), and this work was the base inspiration for this formalization. We first must instantiate a structure for this Directed Graph, for this we considered a graph as being a list of Vertex structure, each vertex has a list containing the edges it points to, as we are working with trees, we have topological ordering, therefore incoming edges are not necessary, if we consider only the out edges we will have everything we need to formalize our properties.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.5\textwidth]{src/graf.png}
+  \caption{Lean structure for the directed graph.}
+  \label{fig:lean}
+\end{figure}
+
+Having our base graph structure, we must instantiate the properties we need to ensure this graph structure respects to guarantee the graphs is not just any graph, but an acyclic tree.
+
+First in this work, I understood that Homonymy and Hypernymy relationships were something beyond a form of reading a tree, but they are relationships that denote more on the content present in the graph than its structure per se. My first implementations considered these relationships as base for the target properties and with a programmer mind I first implemented most definitions as returning bools, but in the context of proof, I later understood that Props made it way more straightforward to manipulate entities to solve goals.
+
+This \(Bool \leftrightarrow Prop\) relation was quite feasible for Irreflexivity and Asymetry, as they are properties that talk about local relationships (a node and itself or its direct relationships) and not the overall graph, now I sort of understand that if for all local relationships are Asymetric and Irreflexivity then the overall graph respects transitive clousure (weak transitivity), in the context of WordNet given the structure of the data, we can understand that is-a relationship is logically Strict Transitive but structurally its transitivity relies on paths (weak transitivity), I believe its because of that, that I got confused in how to implement these properties.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{src/old_irr.png}
+    \caption{Initial implementation of bool and prop irreflexivity property}
+  \end{minipage}\hfill
+  \begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{src/irr-bool-prop.png}
+    \caption{This was two forms I had to prove these properties were equivalent}
+  \end{minipage}
+\end{figure}
+
+For this I had implemented functions that related exactly to the hypernymy/hoponymy relationships, but in a way it was just properties over the reaches function, that is essentially a path function.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.5\textwidth]{src/hyponymy.png}
+  \caption{Hyponymy/Hypernymy, in this I only implemented hyponymy, because hypernymy was the same function but with x and y flipped}
+  \label{fig:lean}
+\end{figure}
+
+Following the implementation of Irreflexivity, I focused on the Asymmetry, with a similar form of implementation for both the bool and the prop.  
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.5\textwidth]{src/ass.png}
+  \caption{Assymetry bool and prop}
+  \label{fig:lean}
+\end{figure}
+
+And finally the feared Transitivity, this was a form I did to show this, which it worked for child and grandchild relationships, but not further (as induction was NEEDED for correctly defining Transitivity Closure)
+
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.5\textwidth]{src/trs-iff.png}
+  \caption{One of the Transitivity tries}
+  \label{fig:lean}
+\end{figure}
+
+After understanding and failing to prove acylicity with these props and the correct equivalence of the bool and the prop, when the Prop wasn't inductive I indeed was able to prove they were equivalent,  as they were, they just weren't transitive in the general sense, that is why I couldn't prove the acyclicity from these. So I reduced the scope and started from scratch with a Reaches function (to analyze reachability), following professor Guilherme advise, I focused on well-defined and straightforward props, for both the three properties and the acyclicity prop.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.5\textwidth]{src/final.png}
+  \caption{Basic props over the graph structure, using only pathings (Reachability)}
+  \label{fig:lean}
+\end{figure}
+
+With these, the hardest part was dealing with \(\in\) statements:
+when we state \(\forall v \in G\), we are quantifying over a vertex \(v\),
+so we must prove that this vertex exists and belongs to \(G\).
+For that, we used the auxiliary \texttt{reaches} functions:
+\texttt{reaches\_inv} handles the \(\in\) reasoning, while
+\texttt{Reaches.trans} handles the transitivity of paths
+(if \(x \rightsquigarrow y\) and \(y \rightsquigarrow z\),
+then \(x \rightsquigarrow z\)).
+
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{src/reaches_inv.png}
+    \caption{Definition for Reaches In prop}
+  \end{minipage}\hfill
+  \begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{src/goalinv.png}
+    \caption{Goal we aimed for the prop}
+  \end{minipage}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{src/reach_tran.png}
+    \caption{Definition for the Reaches Transitive Prop}
+  \end{minipage}\hfill
+  \begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{src/goalreachtrns.png}
+    \caption{Goal we aimed for the prop}
+  \end{minipage}
+\end{figure}
+
+
+Assembling the code from Figures 3 and 10 along with the code from Figures 11 and 14, we could easily prove our target theorem, that acyclicity is the same as having Asymmetry, Irreflexivity and Transitivity.  
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.5\textwidth]{src/finalproof.png}
+  \caption{Target proof}
+  \label{fig:lean}
+\end{figure}
+
+Using simple lean techniques, learned in class we could prove this from scratch, no other lib needed, unfold, intros, exact, constructor and refine (the most annoying to use) and we are done!
+
+
+% ----------------------------------------
+% bibliography
+
+\begin{thebibliography}{9}
+\bibitem{Kementzey}
+\url{https://lean-forward.github.io/pubs/kementzey_bsc_thesis.pdf}
+\textit{Kementzey Bachelor Thesis}.
+\bibitem{Matlib}
+\url{https://github.com/leanprover-community/mathlib4/tree/fbe77601aba49915466829996621694648a19266/Mathlib/Combinatorics/SimpleGraph}
+\textit{Matlib implementation of Graphs}.
+\end{thebibliography}
+
+\end{document}
+
